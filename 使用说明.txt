@@ -1,0 +1,100 @@
+轻鸿股票 1.0.5 · 正式更名“轻鸿股票”、包名改为 com.liteharmony.stocks、新增作者信息
+
+一、本版更新（相对 1.0.4）
+
+1. 应用正式更名为“轻鸿股票”
+   - 桌面/系统里显示的应用名称（launcher label）改为“轻鸿股票”；
+   - 首页标题改为“轻鸿股票”；
+   - 设置页版本行改为“轻鸿股票 v1.0.5 (1005)”；
+   - 应用描述更新为“美股、港股、A股自选股与日内行情”，权限说明改为“获取美股、港股、A股行情”。
+2. 包名（bundleName）修改
+   - 包名：com.liteharmony.stocks（按要求把 liteharmony 作为包名前缀；工程目录名仍为 WristStocks，仅内部使用）；
+   - vendor（开发者标识）：liteharmony。
+   - 注意：包名已变更，手表上旧的“腕上行情”属于另一个应用，可卸载旧版后再安装；
+     由于包名不同，不会覆盖旧版数据（自选股、配色、常亮设置需重新设置）。
+3. 设置页新增作者信息
+   - 版本行下方新增一行：作者：豚鼠。
+   - 设置页整体位置微调（仍完整显示在安全区内）：常亮行 y=276、版本行 y=336、作者行 y=360、
+     三行数据来源声明 y=386/406/426（21 px，底边约 448 < 456 安全底线）。
+4. 版本升级为 1.0.5（versionCode 1005），避免与旧包同号。
+5. 新增发布用应用图标与应用图标生成脚本
+   - 桌面“应用图标.png”：1024×1024 RGBA，透明四角圆形蓝底 + 白色上升折线 + 底部白线，
+     与手表 launcher 图标（AppScope/res/media/app_icon.png 等 92×92）为同一设计；
+   - tools/gen_release_icon.py 可重新生成。
+
+二、1.0.4 已包含的功能（本版保持不变）
+
+1. 首页底部布局：状态行“点按刷新 · 15 秒自动”贴底（y 402–462）；底部黑色底栏
+   （y 396–480）+ 渐隐遮罩 common/shader.png（408×48 alpha 贴图）；列表尾部留白 140 px；
+   设置按钮浮于底栏右侧。
+2. 设置页：红涨绿跌/绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，
+   默认开启，保存于 @system.storage 键 ws_keep_on）；版本号；数据来源声明三行。
+3. 添加股票：修复点输入框/点推荐项崩溃；input 首帧常驻且无 value 绑定，改用内建输入法按
+   股票代码或英文缩写（或中文名）搜索，点“搜索”后列出结果，点结果行添加。
+4. 三市场行情：美股（NVDA）、港股（HK00700，可输 700）、A 股（SH600519 / SZ000001 / SZ300750，
+   可输 6 位数字），腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
+
+三、验证结果
+
+- smoke 测试：171 passed, 0 failed（含新名称/新包名/vendor/作者/版本断言与原有功能测试）。
+- 构建：release HAP 26 tasks BUILD SUCCESSFUL；BIN-only、0 PNG 残留、0 字节码 .bc；
+  verify-build 通过（HAP 15 条目；Lite JS 无正则字面量 / 无 ES6 语法；单页 JS 约 59 KB < 112 KB）。
+- 无头模拟器（release HAP 解包运行 SDK Simulator.exe，liteWearable / rect / 408×480，
+  -bn com.liteharmony.stocks）：无 Eval JS file failed / JS Error / Nothing to render；
+  抓帧确认：
+  · 首页：标题“轻鸿股票”，底部状态行贴底、渐隐遮罩与黑色底栏正常；
+  · 设置页：常亮开关、版本行“轻鸿股票 v1.0.5 (1005)”、作者行“作者：豚鼠”、三行声明显示完整；
+  · 添加股票页：输入框 + 搜索按钮 + 热门推荐（HK00700 / SH600519 / SZ300750）正常。
+- 说明：无头模拟器不驱动 JS 定时器与 storage 回调，报价显示“等待更新”属预期；
+  真机安装、输入法弹起与三市场实时刷新需真机复验。
+
+四、安装包（未签名，需自行签名）
+
+- 桌面：轻鸿股票-v1.0.5-unsigned-final.app（24,870 B）
+        轻鸿股票-v1.0.5-unsigned-final.hap（34,683 B）
+        应用图标.png（1024×1024，54,923 B）
+- SHA256：
+  app 63A1981466E9B9DAACCB507C4CBDE4337F955D0F5E3FC82FC91DB430CB698907
+  hap B6CA6CBAF1D2FD947A8D3AF7E0E1E09CDC6223745DAECBDEA5AA146B2EAB804F
+  应用图标.png 16670807D0F6F2D23872044E8C2494E8296E35D14B853435882B1C65A003DF82
+- 包结构与此前可实机运行的 1.0.3/1.0.4 及轻鸿浏览器 1.2.0.r 同构：
+  .app = entry-default.hap + pack.info + pac.json；HAP 15 条目 / 0 PNG / 0 .bc；
+  应用图标 92×92 圆形透明角，color.json 齐全。
+
+安装建议：
+1. 对桌面“轻鸿股票-v1.0.5-unsigned-final.app”自行签名（产物应显示 1.0.5 / 1005，
+   包名 com.liteharmony.stocks）。
+2. 因包名由 com.example.wriststocks 改为 com.liteharmony.stocks，手表上旧版“腕上行情”不会被覆盖，
+   建议先卸载旧版再安装“轻鸿股票”。
+3. 不要直接安装未签名 .app。
+4. 装后请复验：① 桌面图标与名称是否为“轻鸿股票”和圆形蓝色图标；② 设置页作者/版本显示；
+   ③ 添加股票页输入法搜索；④ 首页底部状态行与渐隐效果；⑤ 三市场实时行情刷新。
+
+五、功能与行情口径
+
+- 默认自选 NVDA、AAPL、TSLA，最多订阅 6 只（美股/港股/A股可混排）；前台每 15 秒刷新，退出停止。
+- 首页报价卡片、详情三页（报价与分时折线 / 日内数据 / 更多指标）、红涨绿跌或绿涨红跌可切换保存。
+- 行情数据来自腾讯财经公开接口（qt.gtimg.cn 批量报价 + web.ifzq.gtimg.cn 分时：
+  美股 usMinute、港股 hkMinute、A 股 minute）。数据可能有延迟，仅供参考，不构成任何投资建议。
+  接口可能限流、变更或不可用；美股返回 delay 标记时显示“延迟行情”；不承诺交易所直连实时行情或 SLA。
+
+六、重新构建与复跑测试
+
+工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
+运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
+smoke → hvigor release assembleHap → pack-app → verify-build（含 Lite JS 兼容性检查）。
+产物位于 dist\unsigned\轻鸿股票-v1.0.5-unsigned-final.app 和 .hap。
+- node tools\smoke.js              预期 171 passed, 0 failed
+- node tools\check-lite-compat.js  预期通过（全部源码 JS 文件）
+
+七、主要目录
+
+entry/src/main/js/MainAbility/pages/index  页面、样式与交互
+entry/src/main/js/MainAbility/common       行情 quote.js、搜索目录 catalog.js、常亮 screen.js、存储 store.js、网络 net.js 等
+tools/fixtures                           美股/港股/A股报价与分时真实响应样本
+tools                                    构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
+docs/design-spec.md                      设计与安全区评审规格（含 1.0.5 变更章节）
+
+应用名称：轻鸿股票
+应用包名：com.liteharmony.stocks
+作者：豚鼠

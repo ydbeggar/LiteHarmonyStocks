@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "MainAbility_desc",
+      "value": "轻鸿股票"
+    },
+    {
+      "name": "MainAbility_label",
+      "value": "轻鸿股票"
+    },
+    {
+      "name": "app_name",
+      "value": "轻鸿股票"
+    },
+    {
+      "name": "app_desc",
+      "value": "美股、港股、A股自选股与日内行情"
+    },
+    {
+      "name": "reqPermissions",
+      "value": "获取美股、港股、A股行情"
+    }
+  ]
+}
