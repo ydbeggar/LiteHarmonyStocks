@@ -1,6 +1,6 @@
-# 设计规格：轻鸿股票 1.0.9
+# 设计规格：轻鸿股票 1.0.10
 
-> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466 / 454×454 / 390×390）。仅深色；1.0.6 起支持圆屏等比缩放，1.0.7 起周期胶囊文字精确居中并支持点击图表进入详细看图模式；1.0.8 为安装兼容性修复，界面与布局不变。旧 §4 中以 1.0.5 为准的部分与 §8/§9/§10/§11 更新章节共同构成现行规格（§11 优先）。
+> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466）。仅深色；1.0.6 起支持圆屏适配，1.0.7 起周期胶囊文字精确居中，1.0.9 拆分为 FIT / ROUND 两套静态多页并仅保留 408×480 与 466×466；**1.0.10 修复状态胶囊与取消订阅文字居中、彻底删除详细看图模式、修复点击任意股票进入 NVDA 详情**。旧 §4 中以 1.0.5 为准的部分与 §8–§14 更新章节共同构成历史与现行规格，现行规格以 §14 为准（§11 中详细看图模式已删除，§13 中 10 页结构现为 8 页）。
 
 ## 1. 设计概览
 
@@ -248,7 +248,7 @@
   含 SH600519 日/月/年K、HK00700 日K 真实 fixture）与 GT 466/454/390 圆屏各视图均正常无 JS 异常；
   真机各型号圆屏观感与实时网络 K 线仍待用户签名安装后复验。
 
-## 11. 1.0.7 变更（周期胶囊文字居中 + K 线详细看图模式）
+## 11. 1.0.7 变更（周期胶囊文字居中 + K 线详细看图模式；**详细看图模式已于 v1.0.10 删除，仅作历史记录**）
 
 ### 11.1 周期胶囊文字居中
 
@@ -366,7 +366,7 @@
 - 验证：smoke 343/343；release 构建 BIN-only 15 条目 / 0 PNG / 0 `.bc`；Lite 兼容性扫描通过；无头模拟器 FIT 设置页显示 `轻鸿股票 v1.0.8 (1008)`，无 JS 异常。
 - 产物：HAP 46,319 B SHA256 `5EECD1469AA879C1EBA79C4254AFCF819A3A765D605B772AC45AA8DBAB8D1893`；APP 39,618 B SHA256 `2A843238D757A3F7F618A17CF3CB596151C717AC5D0A14195A1E617817F5F7F6`。
 
-## 13. v1.0.9 变更（安装“转换BC文件失败”修复 + 10 页静态化 + 仅 408×480 / 466×466）
+## 13. v1.0.9 变更（安装“转换BC文件失败”修复 + 10 页静态化 + 仅 408×480 / 466×466；**其中 fullchart 两页已于 v1.0.10 删除，现为 8 页**）
 
 ### 13.1 根因与约束
 
@@ -405,3 +405,54 @@
 - 无头模拟器（-hs 524288）最终 HAP：FIT 首页/详情全周期/指标第 2、3 页/详细看图全周期/添加/设置正常；GT 466 首页（自动替换到 index_r）/详情全周期/指标三页/详细看图全周期/添加/设置正常；无 JS 异常 / OOM。
 - 产物：HAP 142,088 B SHA256 `C400A07BF827DAF2BE121273C45F271B8F9F770541E285CD4A0D6DECFA1C662F`；APP 133,609 B SHA256 `7BB58A28C91B2B6725F59E875E0F37905659C8916CF4E7961004D04E21AF76DD`。
 - 详细记录见 `docs/v1.0.9.md`。
+
+
+## 14. v1.0.10 变更（居中修复 + 删除详细看图模式 + 点击股票进入对应详情）
+
+### 14.1 胶囊文字居中（真机截图为据）
+
+- 真机反馈：详情第 3 页“取消订阅”文字偏上约 23px；首页底部“19:19:07 已更新”文字偏上约 16px。模拟器旧截图看似居中，说明 Lite 真机不会把直接子文本按父容器 `line-height` 整高居中。
+- 统一方案：按钮使用 `<stack class="...-button"><text class="...-text">{{...}}</text></stack>`，按钮 `stack` 只负责胶囊背景与点击，文字 `<text>` 绝对定位并按胶囊高度显式计算 `top`、`line-height`：
+
+| 元素 | FIT 408×480 | GT 466×466 |
+|---|---|---|
+| 首页状态胶囊 | `(28,402,250×60)` r30 | `(113,314,240×36)` r18 |
+| `.status-text` | `left:0; top:15px; width:250px; height:30px; font-size:24px; line-height:30px; text-align:center` | `left:0; top:6px; width:240px; height:24px; font-size:20px; line-height:24px; text-align:center` |
+| 取消订阅胶囊 | `(28,352,352×84)` r42 | `(113,336,240×64)` r32 |
+| `.remove-text` | `left:0; top:21px; width:352px; height:42px; font-size:32px; line-height:42px; color:#FF4245; text-align:center` | `left:0; top:16px; width:240px; height:32px; font-size:24px; line-height:32px; color:#FF4245; text-align:center` |
+
+- `top = (胶囊高 − 文字行高) / 2`；FIT 60−30=30→15、84−42=42→21；ROUND 36−24=12→6、64−32=32→16。
+- 新增胶囊按钮必须沿用“stack 背景 + 绝对定位居中 text”的写法，不再用 `div` 整高 `line-height` 依赖真机行为。
+- 像素测量（无头模拟器最终 HAP）：FIT 首页文字 bbox 中心 (153, 431.5) 与胶囊中心 (153, 431.5) 一致；取消订阅文字中心 (203.0, 392.5)、胶囊中心 (204.0, 394.0)，误差 ≤1.5px；GT466 目视居中。
+
+### 14.2 删除详细看图模式
+
+- 删除 `entry/src/main/js/MainAbility/pages/fullchart/` 与 `pages/fullchart_r/`（6 个文件：HML/CSS/JS）。
+- `entry/src/main/config.json` 页面由 10 页改为 8 页：FIT `index/detail/add/settings` + ROUND `index_r/detail_r/add_r/settings_r`。
+- 路由与状态清理：`common/nav.js` 删除 `full` 映射与 `Nav.FULL`；`common/layout.js` 删除 `fullW/fullH`；`common/session.js` 删除 `chartLevel/chartEnd`。
+- 交互清理：`detail/detail.hml`、`detail_r/detail_r.hml` 移除图表区 `onclick="onOpenFullChart"`；`detail.js`、`detail_r.js` 删除 `onOpenFullChart()` 及详细图状态重置。点击紧凑图表不再跳转，仅保留分时 / 日K / 月K / 年K 紧凑视图。
+- 构建与测试同步：`tools/build.ps1`、`tools/verify-build.ps1` 页面清单 10→8、删除 fullchart 必需项；smoke 删除详细看图用例，新增“fullchart 页面/路由/入口已移除”断言。
+
+### 14.3 首页点击股票正确进入对应详情（跨页交接）
+
+- 现象：v1.0.9 真机上首页点击任意股票都进入 NVDA 详情。
+- 根因：v1.0.9 多页拆分后每个页面是独立 JS 运行时，`globalThis.__wsState` 不保证跨页保留；同时 FIT 5 Pro 的 `@system.router` 仅支持 `replace/replaceUrl`，没有 `getParams`。详情页 `Session.get()` 得到空白状态，`detail.symbol` 为空便回退 `symbols[0]`（默认自选首项 NVDA）。
+- 方案（不改用 router 参数、不依赖 globalThis）：
+  1. `common/store.js` 新增 `KEY_ACTIVE_SYMBOL = 'ws_active_symbol'`、`saveActiveSymbol(symbol, done)`、`loadActiveSymbol(done)`，复用 `@system.storage` 600ms 超时/RESET 清理逻辑。
+  2. 首页 `index/index.js`、`index_r/index_r.js` 引入 `Store`，`onOpen(index)` 先 `Session.openDetail(symbol)`，再 `Store.saveActiveSymbol(symbol, go)`；`go()` 带 `navigated` 防重与 200ms 超时兜底，随后 `Nav.go(Nav.DETAIL)`。
+  3. 详情 `detail/detail.js`、`detail_r/detail_r.js` 的 `onInit` 用 `_layoutReady` / `_symbolReady` 双门控：已有 `detail.symbol` 则 `bindSymbol`；否则 `Store.loadActiveSymbol` 读取交接值，仍读不到才用 `_state.symbols[0]`。`bindSymbol` 统一归一化并写入 `Session`（`symbol/detailSymbol='AAPL'`）、刷新 UI 与绘图；`Layout.init` 与 `Session.ensure` 回调配合门控，只有两者都就绪才 `ready=true` 挂载舞台。
+  4. 详情页 `onRemove` 取消订阅逻辑保持不变。
+- 回归测试：smoke 新增端到端用例——mock 环境实例化首页 `onInit` 后调用 `onOpen(1)`，断言 `@system.storage` 写入 `ws_active_symbol='AAPL'` 且路由到 `pages/detail/detail`；再调用 `Session._reset()` 模拟新页面运行时，实例化 `detail` 与 `detail_r`，断言 FIT 的 `symbol/detailSymbol='AAPL'`、ROUND 的 `symbol/detailSymbol='TSLA'`，不得落回 NVDA。
+
+### 14.4 48KB 限制说明与保留策略
+
+- 用户提供的华为文档（canvasrenderingcontext2d 页面说明）指出：**从 API 23 开始，预览器已取消 JS 文件 48KB 大小限制；API 22 及之前 JS 文件不能超过 48KB**。
+- 但本应用在 FIT 5 Pro 真机的实际安装表现：v1.0.6–v1.0.8 单页 99–112KB 报“转换BC文件失败”，v1.0.9 拆为静态多页（每页 <48KB）后真机安装成功。v1.0.10 未取得“API 23 手表安装器 BC 转换已取消 48KB”的实机证据，因此继续保持 8 页拆分与 `<48KB` 构建校验，避免重新引入已知安装故障；该文档信息已写入文档与回复，供后续真机验证后再决定是否放宽。
+
+### 14.5 版本、测试与产物
+
+- 版本升至 **1.0.10 / 1010**（`AppScope/app.json5`、`entry/src/main/config.json`、`settings` 与 `settings_r` 版本行 `轻鸿股票 v1.0.10 (1010)`）。
+- smoke：**278 passed, 0 failed**；完整构建通过：hvigor release 26 tasks；原始 HAP `8/8 页 JS < 48KB，8/8 页 .bc 转换成功，最大页面 45,999 B`；最终 BIN-only HAP 22 条目 / 0 PNG / 0 `.bc`；Lite 兼容性扫描 9 个 JS 文件通过。
+- 无头模拟器（-hs 524288，最终 HAP）抓帧正常：FIT 首页、详情第 3 页、AAPL 第 3 页、AAPL 日K（标题与数据均 AAPL）、NVDA 日K / 分时、设置、添加；GT466 首页、详情第 3 页、AAPL 第 3 页、月K、设置；无运行态 JS 异常 / OOM（详情日K 夹具在 WS 断开后出现 teardown `Expected a function`，截图已完成，非运行态错误）。
+- 产物：HAP 115,765 B SHA256 `A23D48D1C302557F332B6F918B98F69C40AF3C0FED5B8B43529E240EC3CFAFA6`；APP 107,153 B SHA256 `AD16460AFAED5C5419E86334D1DE7AA5A1B24D50ADAE7B5FB4C558EB22158A9C`。
+- 详细记录见 `docs/v1.0.10.md`。

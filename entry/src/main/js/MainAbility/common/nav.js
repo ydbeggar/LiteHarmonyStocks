@@ -8,7 +8,6 @@ import Layout from './layout.js';
 var MAP = {
   home: { fit: 'pages/index/index', round: 'pages/index_r/index_r' },
   detail: { fit: 'pages/detail/detail', round: 'pages/detail_r/detail_r' },
-  full: { fit: 'pages/fullchart/fullchart', round: 'pages/fullchart_r/fullchart_r' },
   add: { fit: 'pages/add/add', round: 'pages/add_r/add_r' },
   settings: { fit: 'pages/settings/settings', round: 'pages/settings_r/settings_r' }
 };
@@ -32,7 +31,6 @@ function go(kind) {
 export default {
   HOME: 'home',
   DETAIL: 'detail',
-  FULL: 'full',
   ADD: 'add',
   SETTINGS: 'settings',
   target: target,

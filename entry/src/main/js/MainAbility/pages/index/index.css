@@ -14,7 +14,7 @@
 .shader { pointer-events: none; left: 0px; top: 348px; width: 408px; height: 48px; }
 .bottom-bar { background-color: #000000; left: 0px; top: 396px; width: 408px; height: 84px; }
 .status-button { background-color: rgba(255, 255, 255, 0.095); left: 28px; top: 402px; width: 250px; height: 60px; border-radius: 30px; }
-.status-text { color: #B3B3B8; text-align: center; width: 250px; height: 30px; font-size: 24px; line-height: 30px; }
+.status-text { color: #B3B3B8; text-align: center; left: 0px; top: 15px; width: 250px; height: 30px; font-size: 24px; line-height: 30px; }
 .corner-hot { background-color: transparent; }
 .settings-button { left: 302px; top: 390px; width: 84px; height: 84px; }
 .home-add { left: 302px; top: 16px; width: 84px; height: 84px; }

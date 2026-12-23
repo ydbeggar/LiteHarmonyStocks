@@ -38,7 +38,7 @@ Write-Host "==> hvigor assembleHap (release)" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "hvigor 构建失败（退出码 $LASTEXITCODE）" }
 
 # 安装失败根因检查：hvigor 只有在单页 JS < 48KB 时才能成功生成同名 .bc；
-# 这里在打包（默认去掉 .bc）之前先确认 10 个页面的 JS 都小于 48KB 且全部生成了 .bc。
+# 这里在打包（默认去掉 .bc）之前先确认 8 个页面的 JS 都小于 48KB 且全部生成了 .bc。
 Write-Host "==> 校验 hvigor 原始产物（页面 JS < 48KB 且 BC 转换全部成功）" -ForegroundColor Cyan
 $rawHap = Join-Path $root "entry\build\default\outputs\default\entry-default-unsigned.hap"
 if (-not (Test-Path -LiteralPath $rawHap)) { throw "找不到 hvigor 产物：$rawHap" }
@@ -55,10 +55,10 @@ try {
     $bcName = $j.Substring(0, $j.Length - 3) + '.bc'
     if (-not $rawEntries.ContainsKey($bcName)) { $rawMissingBc += $bcName }
   }
-  if ($rawJs.Count -ne 10) { throw "原始 HAP 页面 JS 数量应为 10，实际 $($rawJs.Count)" }
+  if ($rawJs.Count -ne 8) { throw "原始 HAP 页面 JS 数量应为 8，实际 $($rawJs.Count)" }
   if ($rawOver.Count -gt 0) { throw "页面 JS 超过 48KB：$($rawOver -join '; ')" }
   if ($rawMissingBc.Count -gt 0) { throw "以下页面未生成 .bc（BC 转换失败）：$($rawMissingBc -join '; ')" }
-  Write-Host ("  10/10 页 JS < 48KB，10/10 页 .bc 转换成功，最大页面 {0:N0} B" -f (($rawJs | ForEach-Object { $rawEntries[$_] } | Measure-Object -Maximum).Maximum)) -ForegroundColor Green
+  Write-Host ("  8/8 页 JS < 48KB，8/8 页 .bc 转换成功，最大页面 {0:N0} B" -f (($rawJs | ForEach-Object { $rawEntries[$_] } | Measure-Object -Maximum).Maximum)) -ForegroundColor Green
 } finally {
   $rawZip.Dispose()
 }

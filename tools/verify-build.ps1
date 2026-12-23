@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-  构建后检查 HAP：BIN-only、10 页 FIT/ROUND 双形态页面齐全、单页 JS 严格小于 48KB、Lite 兼容性。
+  构建后检查 HAP：BIN-only、8 页 FIT/ROUND 双形态页面齐全、单页 JS 严格小于 48KB、Lite 兼容性。
 .DESCRIPTION
   由 tools/build.ps1 在 pack-app 之后调用；也可以手工：
     pwsh -File tools/verify-build.ps1
@@ -50,8 +50,6 @@ try {
     'assets/js/MainAbility/pages/index_r/index_r.js',
     'assets/js/MainAbility/pages/detail/detail.js',
     'assets/js/MainAbility/pages/detail_r/detail_r.js',
-    'assets/js/MainAbility/pages/fullchart/fullchart.js',
-    'assets/js/MainAbility/pages/fullchart_r/fullchart_r.js',
     'assets/js/MainAbility/pages/add/add.js',
     'assets/js/MainAbility/pages/add_r/add_r.js',
     'assets/js/MainAbility/pages/settings/settings.js',
@@ -158,4 +156,4 @@ try {
 if ($fail -gt 0) {
   throw "构建检查失败（$fail 项）"
 }
-Write-Host "构建检查通过：BIN-only / 无字节码 / 10 页双形态页面齐全 / 页面 JS < 48KB / Lite JS 无正则字面量与 ES6 语法" -ForegroundColor Green
+Write-Host "构建检查通过：BIN-only / 无字节码 / 8 页双形态页面齐全 / 页面 JS < 48KB / Lite JS 无正则字面量与 ES6 语法" -ForegroundColor Green

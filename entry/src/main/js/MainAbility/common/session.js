@@ -23,9 +23,7 @@ function blank() {
       page: 0,
       quote: null,
       klines: {},
-      chart: null,
-      chartLevel: -1,
-      chartEnd: 0
+      chart: null
     }
   };
 }
@@ -98,8 +96,6 @@ function openDetail(symbol) {
   }
   d.period = 'day';
   d.page = 0;
-  d.chartLevel = -1;
-  d.chartEnd = 0;
 }
 
 function currentQuote(symbol) {

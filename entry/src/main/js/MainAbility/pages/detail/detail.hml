@@ -15,9 +15,9 @@
                     </div>
 
                     <stack if="{{detailPage === 0}}" class="page">
-                        <stack class="chart-box" onclick="onOpenFullChart">
-                            <chart class="line-chart" onclick="onOpenFullChart" style="width: {{g.chartW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
-                            <stack class="k-chart" onclick="onOpenFullChart" if="{{showCandleChart}}">
+                        <stack class="chart-box">
+                            <chart class="line-chart" style="width: {{g.chartW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
+                            <stack class="k-chart" if="{{showCandleChart}}">
                                 <div class="k-wick" for="{{(index, c) in kCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
                                 <div class="k-body" for="{{(index, c) in kCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
                             </stack>
@@ -44,7 +44,7 @@
                             <text class="metric-label">{{item.label}}</text>
                             <text class="metric-value">{{item.value}}</text>
                         </div>
-                        <div class="remove-button" onclick="onRemove"><text class="remove-text">{{removeText}}</text></div>
+                        <stack class="remove-button" onclick="onRemove"><text class="remove-text">{{removeText}}</text></stack>
                     </stack>
                 </stack>
             </swiper>

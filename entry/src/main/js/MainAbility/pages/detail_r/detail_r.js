@@ -78,35 +78,79 @@ export default {
     this._active = false;
     this._timer = 0;
     this._removeTimer = 0;
+    this._layoutReady = false;
+    this._symbolReady = false;
     this._state = Session.get();
-    var d = this._state.detail;
-    if (!d.symbol && this._state.symbols.length) {
-      Session.openDetail(this._state.symbols[0]);
-    }
-    this.symbol = d.symbol || (this._state.symbols.length ? this._state.symbols[0] : '');
-    this.period = d.period || 'day';
-    this.detailPage = d.page || 0;
     this.g = Layout.geometry(null);
+    this.symbol = '';
+    this.period = 'day';
+    this.detailPage = 0;
     this.applyPeriodUI(this.period);
     this.updateDots(this.detailPage);
-    this.updateDetail(this.symbol);
+
     Layout.init(function (profile) {
       that.g = Layout.geometry(profile);
       that.syncIndicatorRows();
-      if (that.symbol) {
+      that._layoutReady = true;
+      if (that._symbolReady && that.symbol) {
         that.updateDetail(that.symbol);
       }
-      that.ready = true;
-      that.applyCrown();
+      that.maybeReady();
     });
     Session.ensure(function () {
       if (that._active) {
         Screen.apply(that._state.keepOn);
       }
-      if (that.symbol) {
+      if (that._symbolReady && that.symbol) {
         that.updateDetail(that.symbol);
       }
     });
+
+    var existing = this._state.detail.symbol;
+    if (existing) {
+      this.bindSymbol(existing);
+    } else {
+      // 多页运行时彼此独立：首页已把点击的标的写入 ws_active_symbol，不能用默认列表首项兜底
+      Store.loadActiveSymbol(function (saved) {
+        var next = saved ? String(saved).toUpperCase() : '';
+        if (!next && that._state.symbols.length) {
+          next = that._state.symbols[0];
+        }
+        that.bindSymbol(next);
+      });
+    }
+  },
+
+  bindSymbol(symbol) {
+    var normalized = symbol ? String(symbol).toUpperCase() : '';
+    if (!normalized) {
+      this._symbolReady = true;
+      this.maybeReady();
+      return;
+    }
+    var d = this._state.detail;
+    if (d.symbol !== normalized) {
+      Session.openDetail(normalized);
+    }
+    this.symbol = normalized;
+    this.period = d.period || 'day';
+    this.detailPage = d.page || 0;
+    this.applyPeriodUI(this.period);
+    this.updateDots(this.detailPage);
+    this.updateDetail(this.symbol);
+    this._symbolReady = true;
+    this.maybeReady();
+    if (this._active && this.period !== 'month' && this.period !== 'year') {
+      Net.cancel();
+      this.refreshDetail();
+    }
+  },
+
+  maybeReady() {
+    if (this._layoutReady && this._symbolReady) {
+      this.ready = true;
+      this.applyCrown();
+    }
   },
 
   onShow() {
@@ -198,8 +242,6 @@ export default {
     }
     this.applyPeriodUI(next);
     Net.cancel();
-    this._state.detail.chartLevel = -1;
-    this._state.detail.chartEnd = 0;
     var hasQuotes = false;
     if (next === 'minute') {
       hasQuotes = !!(this._state.detail.chart && this._state.detail.chart.data.length);
@@ -412,18 +454,6 @@ export default {
     this.dot0Color = colors[0];
     this.dot1Color = colors[1];
     this.dot2Color = colors[2];
-  },
-
-  onOpenFullChart() {
-    if (!this.symbol) {
-      return;
-    }
-    var d = this._state.detail;
-    d.period = this.period;
-    d.page = this.detailPage;
-    d.chartLevel = -1;
-    d.chartEnd = 0;
-    Nav.go(Nav.FULL);
   },
 
   onRemove() {

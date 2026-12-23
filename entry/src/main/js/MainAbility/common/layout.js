@@ -7,8 +7,8 @@
 import device from '@system.device';
 
 var CACHE_KEY = '__wsLayoutProfile';
-var FIT = { round: false, shape: 'rect', cls: 'fit', w: 408, h: 480, chartW: 352, chartH: 88, chartBoxH: 106, fullW: 294, fullH: 200 };
-var ROUND = { round: true, shape: 'circle', cls: 'round', w: 466, h: 466, chartW: 320, chartH: 84, chartBoxH: 102, fullW: 268, fullH: 158 };
+var FIT = { round: false, shape: 'rect', cls: 'fit', w: 408, h: 480, chartW: 352, chartH: 88, chartBoxH: 106 };
+var ROUND = { round: true, shape: 'circle', cls: 'round', w: 466, h: 466, chartW: 320, chartH: 84, chartBoxH: 102 };
 
 var current = null;
 var started = false;
@@ -50,9 +50,7 @@ function copy(source) {
     h: source.h,
     chartW: source.chartW,
     chartH: source.chartH,
-    chartBoxH: source.chartBoxH,
-    fullW: source.fullW,
-    fullH: source.fullH
+    chartBoxH: source.chartBoxH
   };
 }
 

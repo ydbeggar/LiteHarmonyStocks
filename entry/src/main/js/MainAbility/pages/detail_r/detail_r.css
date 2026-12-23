@@ -34,8 +34,8 @@
 .r4 { top: 274px; }
 .metric-label { color: #8C8C8C; width: 116px; height: 30px; font-size: 21px; line-height: 30px; }
 .metric-value { color: #FFFFFF; text-align: right; font-weight: bold; width: 180px; height: 32px; font-size: 23px; line-height: 32px; }
-.remove-button { background-color: #2C2C2E; text-align: center; left: 113px; top: 336px; width: 240px; height: 64px; border-radius: 32px; }
-.remove-text { color: #FF4245; text-align: center; font-weight: bold; width: 240px; height: 64px; font-size: 24px; line-height: 64px; }
+.remove-button { background-color: #2C2C2E; left: 113px; top: 336px; width: 240px; height: 64px; border-radius: 32px; }
+.remove-text { color: #FF4245; text-align: center; font-weight: bold; left: 0px; top: 16px; width: 240px; height: 32px; font-size: 24px; line-height: 32px; }
 .pager-slot { background-color: transparent; top: 420px; width: 26px; height: 12px; }
 .pager-0 { left: 194px; }
 .pager-1 { left: 220px; }

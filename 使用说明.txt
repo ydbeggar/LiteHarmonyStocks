@@ -1,68 +1,73 @@
-轻鸿股票 1.0.9（versionCode 1009）· 安装“转换BC文件失败”修复 / 多页重构 / 仅适配 408×480 与 466×466
+轻鸿股票 1.0.10（versionCode 1010）· 居中修复 / 删除详细看图模式 / 点击股票进入对应详情
 
-0. 1.0.9 更新（相对 1.0.8）
+0. 1.0.10 更新（相对 1.0.9，真机反馈修复）
 
-1. 故障与根因
-   - v1.0.8 仍安装失败，安装器提示“转换BC文件失败”；此前 v1.0.8 归因于 distroFilter / app_desc 的结论不正确，已推翻。
-   - 真实根因：Lite Wearable 安装/编译链限制单个页面 JS < 48KB（官方错误码 34：单个 js 页面过大，超过 48kb）。
-     v1.0.6 单页 JS 98,837 B、v1.0.7/v1.0.8 单页 JS 112,081 B，远超 48KB，安装阶段无法完成 BC 转换。
-     v1.0.5 单页结构简单（约 59KB）且可安装，说明问题集中在后续版本塞入同页的 K 线/详细看图功能导致的页面体积膨胀。
+1. “取消订阅”和“19:19:07 已更新”文字未居中
+   - 真机截图中两个胶囊内文字均偏上（分别偏上约 23px / 16px）。原因是文字直接作为 div/stack 子节点依赖 line-height 居中，Lite 真机不按容器整高居中。
+   - 修复：两处统一改为 <stack class="...-button"><text class="...-text">...</text></stack>，文字显式绝对定位居中：
+     FIT 408×480：状态胶囊 (28,402,250×60)，status-text left 0 / top 15 / 250×30 / 行高 30；
+                  取消订阅 (28,352,352×84)，remove-text left 0 / top 21 / 352×42 / 32px / 行高 42。
+     GT 466×466：状态胶囊 (113,314,240×36)，status-text left 0 / top 6 / 240×24 / 行高 24；
+                 取消订阅 (113,336,240×64)，remove-text left 0 / top 16 / 240×32 / 24px / 行高 32。
+   - 模拟器抓帧像素测量：FIT 首页文字中心与胶囊中心均为 (153, 431.5)；取消订阅文字中心 (203.0, 392.5)、胶囊中心 (204.0, 394.0)。
 
-2. 修复与重构
-   - 将单页四视图拆分为 FIT 与 GT 圆屏各自独立的 10 个静态页面：
-     FIT（408×480）：pages/index/index、pages/detail/detail、pages/fullchart/fullchart、pages/add/add、pages/settings/settings
-     GT（466×466）：pages/index_r/index_r、pages/detail_r/detail_r、pages/fullchart_r/fullchart_r、pages/add_r/add_r、pages/settings_r/settings_r
-   - 每页使用独立静态 CSS，HML 不再使用 {{g.*}} 几何绑定或动态 class（仅原生 <chart> 保留宽高动态绑定）。
-   - 新增 common/nav.js 路由映射、common/session.js 跨页状态、common/market.js 共享请求；common/layout.js 精简为形态判定与少量绘图数值。
-   - 圆屏入口：启动仍为 pages/index/index，检测到 circle/466×466 后 router.replace 到 pages/index_r/index_r。
-   - 本版仅适配 408×480（FIT 方屏）与 466×466（GT 圆屏）两个分辨率；不再包含 454×454 / 390×390。
-     config.json distroFilter 为 screenShape: [rect, circle]、screenWindow: [408*480, 466*466]。
-   - 页面 JS 体积（构建输出）：index 约 35.4KB、detail 约 45.8KB、fullchart 约 40.3KB、add 约 32.8KB、settings 约 22.1KB；
-     构建日志确认“10/10 页 JS < 48KB，10/10 页 .bc 转换成功，最大页面 45,819 B”。
-   - 其他修复：currentQuote 导出缺失；fullchart 日期标签/周期行/网格缺少静态几何 class；settings 配色卡与声明行缺少 class；
-     所有页面标题恢复 text-align:center；原生分时图恢复 xAxis/yAxis min/max 与 4px 平滑线+白点（满宽显示）；取消订阅按钮文字垂直居中。
+2. 彻底删除详细看图模式
+   - 删除 pages/fullchart 与 pages/fullchart_r 两个页面目录（共 6 个文件）；config.json 页面由 10 页减为 8 页。
+   - common/nav.js 删除 full 映射与 Nav.FULL；common/layout.js 删除 fullW/fullH；common/session.js 删除 chartLevel/chartEnd。
+   - 详情页 HML 去掉图表区 onclick="onOpenFullChart"，detail/detail_r JS 删除 onOpenFullChart 及详细图状态清理；点击紧凑图表不再跳转，仅保留分时 / 日K / 月K / 年K 紧凑视图。
+   - tools/build.ps1、verify-build.ps1 页面数 10→8 并移除 fullchart 必需文件；smoke 移除详细看图断言并增加“已删除”回归断言。
 
-3. 安装方式（重要）
-   - 建议先卸载手表上旧版轻鸿股票，再使用自制签名工具对 v1.0.9 的未签名 .app/.hap 签名并安装。
-   - 版本号 1009 高于历史版本；如仍覆盖安装失败，请先卸载旧版。
+3. 修复首页点击任意股票都进入 NVDA 详情
+   - 根因：v1.0.9 多页拆分后，各页面运行时状态不共享；FIT 5 Pro 的 @system.router 仅有 replace/replaceUrl，没有 getParams。
+     详情页拿不到首页点击的标的，Session 为空时回退 symbols[0]（默认首项 NVDA），导致所有股票都打开 NVDA。
+   - 修复：common/store.js 新增 KEY_ACTIVE_SYMBOL='ws_active_symbol'、saveActiveSymbol(symbol, done)、loadActiveSymbol(done)。
+     首页 index/index_r onOpen(index) 先把被点击的标的写入 @system.storage（完成或 200ms 超时兜底后再 router.replace 到详情页）。
+     详情 detail/detail_r onInit 优先沿用已有 detail.symbol，否则读取 ws_active_symbol，读不到才回退 symbols[0]；
+     页面用 _layoutReady && _symbolReady 门控，就绪后才 ready=true 挂载舞台。
+   - smoke 增加端到端回归：首页 onOpen(1) 写入 ws_active_symbol='AAPL' 并路由 detail；模拟新页面运行时后 detail/detail_r 分别绑定 AAPL / TSLA。
 
-4. 验证结果
-   - smoke 测试：272 passed, 0 failed。
-   - 完整构建 tools\build.ps1：通过；hvigor release 26 tasks；原始 HAP 10/10 页 JS < 48KB 且 10/10 页 .bc 转换成功；最终 BIN-only HAP 24 条目 / 0 PNG / 0 .bc；Lite 兼容性扫描通过。
-   - 无头模拟器（-hs 524288，最终 HAP）：
-     FIT 408×480：首页、设置（显示“轻鸿股票 v1.0.9 (1009)”）、添加股票、详情分时/日K/月K/年K、指标第 2/3 页、详细看图日K/月K/年K/分时全部正常；
-     GT 466×466：首页（经 pages/index/index 自动替换到 index_r）、添加股票、设置、详情全周期与三页、详细看图全周期全部正常；
-     全部无 JS 异常 / 无 JS HEAP OOM。
+4. 关于单页 JS 48KB 限制的说明
+   - 用户提供的华为文档称：从 API 23 开始预览器已取消 JS 文件 48KB 大小限制，API 22 及之前不能超过 48KB。
+   - 但本机 FIT 5 Pro 实测：v1.0.6–v1.0.8 单页 99–112KB 安装时报“转换BC文件失败”，v1.0.9 拆成多页后真机安装成功。
+   - 因此 v1.0.10 继续保持 8 页拆分，最大页面 JS 45,999 B（44.9KB），hvigor 原始产物 8/8 页 .bc 转换成功；构建校验保留 <48KB 作为保守回归保护。
 
-二、主要功能（沿用 v1.0.7 完整功能）
+二、主要功能
 
 - 应用名称“轻鸿股票”，包名 com.liteharmony.stocks，vendor liteharmony，作者：豚鼠。
+- 仅适配 HUAWEI WATCH FIT 5 Pro 408×480（rect）与 HUAWEI WATCH GT 466×466（circle）；不含 454/390。
 - 三市场自选：美股（NVDA，USD，ET，延迟行情标注）、港股（HK00700，可输 700，HKD，香港时间）、
   A 股（SH600519 / SZ000001 / SZ300750，可输 6 位数字，CNY，北京时间）；腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
 - 详情三页（报价与图表 / 日内数据 / 更多指标）；周期切换 分时 / 日K / 月K / 年K：
   紧凑视图日K/月K 最近 24 根蜡烛（请求 60 根），年K 最多 10 年（240 根月K按自然年聚合）；红涨绿跌 / 绿涨红跌联动；
-  K 线响应同时更新报价；月K/年K 不自动轮询，手动点按刷新，失败保留旧数据并提示。
-- 详细看图模式：点击详情页图表进入；
-  FIT 绘图区 294×200（x=28, y=96），GT 466 基准 268×158（x=73, y=126）；
-  三条横向网格线 + 右侧三档价格刻度；两行信息“开/高/低”“收/量/可见根数/总根数”；区间首尾日期；
-  底部四个周期胶囊；缩放 − +（日/月 6/10/16/20 根，年 4/6/8/10 年，默认 16/8）与翻看 < >（半屏步进、边界置灰）；分时详细图为放大原生折线图。
-- GT 466 圆屏首页：居中标题、安全栏列表、底部状态胶囊与并排“+ / 设置”圆按钮；详情/详细看图/设置/添加均为圆屏静态页面与静态几何。
-- 首页底部状态行贴底 + 渐隐遮罩 common/shader.png + 黑色底栏 + 悬浮设置按钮。
-- 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；版本行“轻鸿股票 v1.0.9 (1009)”、作者行、三行数据来源与风险声明。
+  K 线响应同时更新报价；月K/年K 不自动轮询，手动点按刷新，失败保留旧数据并提示；图表仅展示紧凑视图，无详细看图入口。
+- 首页底部状态胶囊贴底 + 渐隐遮罩 common/shader.png + 黑色底栏 + 悬浮设置按钮；“19:19:07 已更新”居中显示。
+- 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；版本行“轻鸿股票 v1.0.10 (1010)”、作者行、三行数据来源与风险声明。
 - 添加股票：input 首帧常驻且无 value 绑定，内建输入法按代码 / 英文缩写 / 中文名搜索；目录 274 条（美股 140 / 港股 60 / A 股 74）。
 - 最多 6 只自选，本地 @system.storage 持久化；前台每 15 秒刷新。
 
 三、安装包（未签名，需自行签名）
 
-- 桌面：轻鸿股票-v1.0.9-unsigned-final.app
-        轻鸿股票-v1.0.9-unsigned-final.hap
+- 桌面：轻鸿股票-v1.0.10-unsigned-final.app
+        轻鸿股票-v1.0.10-unsigned-final.hap
         应用图标.png（1024×1024，沿用 1.0.5 设计，内容未变）
 - SHA256：
-  app  7BB58A28C91B2B6725F59E875E0F37905659C8916CF4E7961004D04E21AF76DD（133,609 B）
-  hap  C400A07BF827DAF2BE121273C45F271B8F9F770541E285CD4A0D6DECFA1C662F（142,088 B）
-- 最终 HAP 为 BIN-only：24 条目 / 0 PNG / 0 .bc（与 v1.0.5 打包方式一致）；hvigor 原始 HAP 已证明 10/10 页 .bc 转换成功。
+  app  AD16460AFAED5C5419E86334D1DE7AA5A1B24D50ADAE7B5FB4C558EB22158A9C（107,153 B）
+  hap  A23D48D1C302557F332B6F918B98F69C40AF3C0FED5B8B43529E240EC3CFAFA6（115,765 B）
+- 最终 HAP 为 BIN-only：22 条目 / 0 PNG / 0 .bc（与 v1.0.5 打包方式一致）；hvigor 原始 HAP 已证明 8/8 页 .bc 转换成功。
+- 安装建议：先卸载手表上旧版轻鸿股票，再对 v1.0.10 包自行签名并安装（versionCode 1010）。
 
-四、功能与行情口径
+四、验证结果
+
+- smoke 测试：278 passed, 0 failed。
+- 完整构建 tools\build.ps1：通过；hvigor release 26 tasks；原始 HAP 8/8 页 JS < 48KB（最大 45,999 B）且 8/8 页 .bc 转换成功；
+  最终 BIN-only HAP 22 条目 / 0 PNG / 0 .bc；Lite 兼容性扫描通过（9 个 JS 文件）。
+- 无头模拟器（-hs 524288，最终 HAP）：
+  FIT 408×480：首页、详情第 3 页、AAPL 第 3 页 / 日K（验证交接标的为 AAPL）、NVDA 日K / 分时、设置（显示 v1.0.10 (1010)）、添加正常；
+  GT 466×466：首页、详情第 3 页、AAPL 第 3 页、月K、设置正常；
+  全部无运行态 JS 异常 / 无 JS HEAP OOM。
+- 像素测量：FIT 首页状态文字中心与胶囊中心重合；取消订阅文字中心距胶囊中心约 1px。
+
+五、功能与行情口径
 
 - 默认自选 NVDA、AAPL、TSLA，最多订阅 6 只（美股/港股/A股可混排）；首页前台每 15 秒刷新，退出停止。
 - 行情与 K 线数据来自腾讯财经公开接口：
@@ -71,24 +76,24 @@
   数据可能有延迟、仅供参考，不构成任何投资建议；接口可能限流、变更或不可用；
   美股返回 delay 标记时显示“延迟行情”；不承诺交易所直连实时行情或 SLA。
 
-五、重新构建与复跑测试
+六、重新构建与复跑测试
 
 工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
 运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
 smoke → hvigor release assembleHap → 原始 HAP <48KB 与 .bc 校验 → pack-app → verify-build（含 Lite JS 兼容性检查）。
-产物位于 dist\unsigned\轻鸿股票-v1.0.9-unsigned-final.app 和 .hap。
-- node tools\smoke.js              预期 272 passed, 0 failed
+产物位于 dist\unsigned\轻鸿股票-v1.0.10-unsigned-final.app 和 .hap。
+- node tools\smoke.js              预期 278 passed, 0 failed
 - node tools\check-lite-compat.js  预期通过（全部源码 JS 文件）
 
-六、主要目录
+七、主要目录
 
-entry/src/main/js/MainAbility/pages/index,detail,fullchart,add,settings        FIT 408×480 静态页面（HML/CSS/JS）
-entry/src/main/js/MainAbility/pages/index_r,detail_r,fullchart_r,add_r,settings_r  GT 466×466 静态页面（HML/CSS/JS）
-entry/src/main/js/MainAbility/common   session.js 会话、market.js 行情/K线、nav.js 路由、layout.js 几何、quote.js、kline.js、catalog.js、screen.js、store.js、net.js 等
+entry/src/main/js/MainAbility/pages/index,detail,add,settings        FIT 408×480 静态页面（HML/CSS/JS）
+entry/src/main/js/MainAbility/pages/index_r,detail_r,add_r,settings_r  GT 466×466 静态页面（HML/CSS/JS）
+entry/src/main/js/MainAbility/common   session.js 会话、market.js 行情/K线、nav.js 路由、layout.js 几何、store.js（含跨页标的交接）、quote.js、kline.js、catalog.js、screen.js、net.js 等
 tools/fixtures                          美股/港股/A股报价、分时与日/月K真实响应样本
 tools                                   构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
-docs/design-spec.md                     设计与安全区评审规格（含 1.0.9 章节）
-docs/v1.0.9.md                          v1.0.9 安装修复、架构重构与验收记录
+docs/design-spec.md                     设计与安全区评审规格（含 1.0.10 章节）
+docs/v1.0.10.md                         v1.0.10 变更、根因与验收记录
 
 应用名称：轻鸿股票
 应用包名：com.liteharmony.stocks

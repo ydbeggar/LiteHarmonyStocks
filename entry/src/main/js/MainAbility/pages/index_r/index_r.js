@@ -2,6 +2,7 @@ import Net from '../../common/net.js';
 import Quote from '../../common/quote.js';
 import Catalog from '../../common/catalog.js';
 import Session from '../../common/session.js';
+import Store from '../../common/store.js';
 import Layout from '../../common/layout.js';
 import Crown from '../../common/crown.js';
 import Screen from '../../common/screen.js';
@@ -169,7 +170,27 @@ export default {
       return;
     }
     Session.openDetail(symbol);
-    Nav.go(Nav.DETAIL);
+    var navigated = false;
+    var timer = 0;
+    function go() {
+      if (navigated) {
+        return;
+      }
+      navigated = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      Nav.go(Nav.DETAIL);
+    }
+    try {
+      Store.saveActiveSymbol(symbol, go);
+    } catch (err) {
+      /* 保存失败仍继续跳转 */
+    }
+    if (!navigated) {
+      timer = setTimeout(go, 200);
+    }
   },
 
   onAddView() {

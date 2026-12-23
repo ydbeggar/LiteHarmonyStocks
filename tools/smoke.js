@@ -90,6 +90,15 @@ function common(name) {
   return load(path.join(COMMON, name + '.js'));
 }
 
+function instantiatePage(relativePath) {
+  const def = load(path.join(ROOT, relativePath));
+  const vm = Object.create(def);
+  const initial = JSON.parse(JSON.stringify(def.data || {}));
+  Object.keys(initial).forEach(function (key) { vm[key] = initial[key]; });
+  vm.$refs = null;
+  return vm;
+}
+
 const Quote = common('quote');
 const Store = common('store');
 const Net = common('net');
@@ -364,10 +373,10 @@ test('missing info falls back to FIT 408x480', s109Unknown.round === false && s1
 
 const s109FitGeo = Layout.geometry(null);
 test('slim FIT profile keeps plotting dimensions only', s109FitGeo.round === false && s109FitGeo.w === 408 && s109FitGeo.h === 480 &&
-  s109FitGeo.chartW === 352 && s109FitGeo.chartH === 88 && s109FitGeo.fullW === 294 && s109FitGeo.fullH === 200);
+  s109FitGeo.chartW === 352 && s109FitGeo.chartH === 88 && typeof s109FitGeo.fullW === 'undefined' && typeof s109FitGeo.fullH === 'undefined');
 const s109RoundGeo = Layout.geometry(s109Round);
 test('slim round profile keeps plotting dimensions only', s109RoundGeo.round === true && s109RoundGeo.w === 466 && s109RoundGeo.h === 466 &&
-  s109RoundGeo.chartW === 320 && s109RoundGeo.chartH === 84 && s109RoundGeo.fullW === 268 && s109RoundGeo.fullH === 158);
+  s109RoundGeo.chartW === 320 && s109RoundGeo.chartH === 84 && typeof s109RoundGeo.fullW === 'undefined' && typeof s109RoundGeo.fullH === 'undefined');
 test('Layout.styles was removed with static CSS split', typeof Layout.styles === 'undefined');
 
 Layout._reset();
@@ -422,7 +431,6 @@ equal('Route target FIT home', Layout.geometry(s109Fit) && Nav.target(Nav.HOME),
 Layout.classify({ windowWidth: 466, windowHeight: 466, screenShape: 'circle' });
 equal('Route target ROUND home', Nav.target(Nav.HOME), 'pages/index_r/index_r');
 equal('Route target ROUND detail', Nav.target(Nav.DETAIL), 'pages/detail_r/detail_r');
-equal('Route target ROUND fullchart', Nav.target(Nav.FULL), 'pages/fullchart_r/fullchart_r');
 equal('Route target ROUND add', Nav.target(Nav.ADD), 'pages/add_r/add_r');
 equal('Route target ROUND settings', Nav.target(Nav.SETTINGS), 'pages/settings_r/settings_r');
 Nav.go(Nav.SETTINGS);
@@ -430,7 +438,7 @@ equal('Route go uses router.replace', mocks['@system.router'].history.slice(-1)[
 Layout._reset();
 Layout.classify({ windowWidth: 408, windowHeight: 480, screenShape: 'rect' });
 equal('Route target FIT detail', Nav.target(Nav.DETAIL), 'pages/detail/detail');
-equal('Route target FIT fullchart', Nav.target(Nav.FULL), 'pages/fullchart/fullchart');
+test('detail fullchart route has been removed', typeof Nav.FULL === 'undefined' && Nav.target('full') === 'full');
 
 // ---- 存储 / 常亮 / 网络 / 页面与配置结构 ----
 Store.load(function (state) {
@@ -460,6 +468,10 @@ Store.load(function (state) {
               test('screen keep-on forwards to brightness', brightnessMock.keep === true);
               Screen.apply(false);
               test('screen keep-off forwards to brightness', brightnessMock.keep === false);
+              Store.saveActiveSymbol('AAPL');
+              let activeSymbol = '';
+              Store.loadActiveSymbol(function (value) { activeSymbol = value; });
+              test('active symbol handoff round-trips through storage', activeSymbol === 'AAPL');
               runV109NetworkAndStaticTests();
             });
           });
@@ -495,20 +507,23 @@ function runV109NetworkAndStaticTests() {
   const expectedPages = [
     'pages/index/index', 'pages/index_r/index_r',
     'pages/detail/detail', 'pages/detail_r/detail_r',
-    'pages/fullchart/fullchart', 'pages/fullchart_r/fullchart_r',
     'pages/add/add', 'pages/add_r/add_r',
     'pages/settings/settings', 'pages/settings_r/settings_r'
   ];
-  equal('ten Lite pages (FIT + ROUND static dirs)', config.module.js[0].pages.join(','), expectedPages.join(','));
-  equal('upgrade version code', config.app.version.code, 1009);
-  equal('upgrade version name', config.app.version.name, '1.0.9');
+  equal('eight Lite pages (FIT + ROUND static dirs)', config.module.js[0].pages.join(','), expectedPages.join(','));
+  test('fullchart pages removed from config and disk',
+    config.module.js[0].pages.every(function (p) { return p.indexOf('fullchart') < 0; }) &&
+    !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart')) &&
+    !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart_r')));
+  equal('upgrade version code', config.app.version.code, 1010);
+  equal('upgrade version name', config.app.version.name, '1.0.10');
   equal('distroFilter supports rect and circle only', config.module.distroFilter.screenShape.value.join(','), 'rect,circle');
   equal('distroFilter targets 408x480 and 466x466 only', config.module.distroFilter.screenWindow.value.join(','),
     '408*480,466*466');
   const app = fs.readFileSync(path.join(ROOT, 'AppScope/app.json5'), 'utf8');
   test('bundle name consistent', app.indexOf('com.liteharmony.stocks') >= 0 && config.app.bundleName === 'com.liteharmony.stocks');
   test('vendor renamed to liteharmony', app.indexOf('"vendor": "liteharmony"') >= 0 && config.app.vendor === 'liteharmony');
-  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1009') >= 0 && app.indexOf('"versionName": "1.0.9"') >= 0);
+  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1010') >= 0 && app.indexOf('"versionName": "1.0.10"') >= 0);
   const appStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'AppScope/res/element/string.json'), 'utf8'));
   const entryStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8'));
   test('launcher label renamed to 轻鸿股票', appStrings.string.some(function (e) { return e.name === 'app_name' && e.value === '轻鸿股票'; }) &&
@@ -540,7 +555,7 @@ function runV109NetworkAndStaticTests() {
 
   const pagesRoot = path.join(ROOT, 'entry/src/main/js/MainAbility/pages');
   const pairs = [
-    ['index', 'index_r'], ['detail', 'detail_r'], ['fullchart', 'fullchart_r'],
+    ['index', 'index_r'], ['detail', 'detail_r'],
     ['add', 'add_r'], ['settings', 'settings_r']
   ];
   let s109Missing = [];
@@ -572,7 +587,7 @@ function runV109NetworkAndStaticTests() {
       if (jsSize >= 48 * 1024) { s109Size.push(name + '.js=' + jsSize); }
     });
   });
-  test('all 10 FIT/ROUND page bundles exist', s109Missing.length === 0);
+  test('all 8 FIT/ROUND page bundles exist', s109Missing.length === 0);
   test('HML never binds class attributes', s109DynClass.length === 0);
   test('HML uses {{g.*}} bindings only for native chart sizing', s109DynGeom.length === 0);
   test('page JS never calls removed Layout.styles', s109Compat.length === 0);
@@ -599,10 +614,19 @@ function runV109NetworkAndStaticTests() {
     indexCss.indexOf('.bottom-bar') >= 0);
   test('FIT all 40px corner icons explicitly centered in 70px discs',
     indexCss.indexOf('.corner-icon { left: 15px; top: 15px; width: 40px; height: 40px; }') >= 0);
+  test('status pill text explicitly centered inside 60px FIT / 36px ROUND pills',
+    indexCss.indexOf('.status-text { color: #B3B3B8; text-align: center; left: 0px; top: 15px; width: 250px; height: 30px; font-size: 24px; line-height: 30px; }') >= 0 &&
+    indexRCss.indexOf('.status-text { color: #B3B3B8; text-align: center; left: 0px; top: 6px; width: 240px; height: 24px; font-size: 20px; line-height: 24px; }') >= 0 &&
+    indexHml.indexOf('<stack class="status-button" onclick="onRefresh" if="{{hasSymbols}}">') >= 0);
+  test('status-button exists in round markup with same stack/text structure',
+    fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.hml'), 'utf8').indexOf('<text class="status-text">{{statusText}}</text>') >= 0);
   test('home render gate waits for Layout profile before mounting stage',
     indexJs.indexOf('ready: false') >= 0 && indexHml.indexOf('class="stage" if="{{ready}}"') >= 0);
   test('round first launch redirects from FIT index to round page directory',
     indexJs.indexOf('profile.round') >= 0 && indexJs.indexOf('Nav.go(Nav.HOME)') >= 0);
+  test('home saves clicked symbol before navigating to detail on both shapes',
+    indexJs.indexOf("common/store.js") >= 0 && indexJs.indexOf('Store.saveActiveSymbol(symbol, go)') >= 0 && indexJs.indexOf('Nav.go(Nav.DETAIL)') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.js'), 'utf8').indexOf('Store.saveActiveSymbol(symbol, go)') >= 0);
   test('home list row heights differ by shape (FIT 112px / ROUND 100px)',
     /\.stock-item\s*\{[^}]*height\s*:\s*112px/.test(indexCss) &&
     /\.stock-item\s*\{[^}]*height\s*:\s*100px/.test(indexRCss));
@@ -638,29 +662,27 @@ function runV109NetworkAndStaticTests() {
     detailHml.indexOf('style="width: {{g.chartW}}; height: {{g.chartBoxH}};"') >= 0 &&
     detailJs.indexOf('xAxis: { min: 0, max: 31, display: false }') >= 0 &&
     detailJs.indexOf('yAxis: { min: 0, max: 100, display: false }') >= 0);
-
-  const fullJs = fs.readFileSync(path.join(pagesRoot, 'fullchart/fullchart.js'), 'utf8');
-  const fullHml = fs.readFileSync(path.join(pagesRoot, 'fullchart/fullchart.hml'), 'utf8');
-  const fullCss = fs.readFileSync(path.join(pagesRoot, 'fullchart/fullchart.css'), 'utf8');
-  test('fullchart page wires large chart, axis/info loops and control buttons',
-    fullHml.indexOf('class="full-chart"') >= 0 && fullHml.indexOf('for="{{(index, c) in fullCandles}}"') >= 0 &&
-    fullHml.indexOf('for="{{(index, row) in fullAxisRows}}"') >= 0 && fullHml.indexOf('for="{{(index, row) in fullInfoRows}}"') >= 0 &&
-    fullHml.indexOf('for="{{(index, btn) in ctrlButtons}}"') >= 0 && fullHml.indexOf('onclick="onCtrl(index)"') >= 0 &&
-    fullJs.indexOf('Nav.go(Nav.DETAIL)') >= 0 && fullCss.indexOf('.full-chart {') >= 0 && fullCss.indexOf('.ctrl-btn:active') >= 0);
-  test('fullchart axis and info rows use inline top px per form factor',
-    fullHml.indexOf('class="full-axis" style="top: {{row.top}};"') >= 0 &&
-    fullHml.indexOf('class="full-info" style="top: {{row.top}};"') >= 0 &&
-    fullJs.indexOf('[0, 91, 182]') >= 0 && fullJs.indexOf('[0, 71, 142]') >= 0 &&
-    fullJs.indexOf('[316, 338]') >= 0 && fullJs.indexOf('[304, 324]') >= 0);
-  test('fullchart page uses slim full plot profile dimensions',
-    fullJs.indexOf('g.fullW') >= 0 && fullJs.indexOf('g.fullH') >= 0);
-  test('fullchart native minute chart keeps full width and axis range',
-    fullHml.indexOf('style="width: {{g.fullW}}; height: {{g.fullH}};"') >= 0 &&
-    fullJs.indexOf('xAxis: { min: 0, max: 31, display: false }') >= 0 &&
-    fullJs.indexOf('yAxis: { min: 0, max: 100, display: false }') >= 0);
-  test('fullchart date labels, period row and grid use static geometry classes',
-    fullHml.indexOf('class="k-date k-date-left full-date"') >= 0 && fullHml.indexOf('class="period-row full-period"') >= 0 &&
-    fullCss.indexOf('.full-date {') >= 0 && fullCss.indexOf('.full-period {') >= 0 && fullCss.indexOf('.full-grid {') >= 0);
+  test('remove button uses stack with absolute centered text on FIT and ROUND',
+    detailHml.indexOf('<stack class="remove-button" onclick="onRemove"><text class="remove-text">{{removeText}}</text></stack>') >= 0 &&
+    detailCss.indexOf('.remove-button { background-color: #2C2C2E; left: 28px; top: 352px; width: 352px; height: 84px; border-radius: 42px; }') >= 0 &&
+    detailCss.indexOf('.remove-text { color: #FF4245; text-align: center; font-weight: bold; left: 0px; top: 21px; width: 352px; height: 42px; font-size: 32px; line-height: 42px; }') >= 0 &&
+    detailCss.indexOf('.remove-button { background-color: #2C2C2E; text-align: center;') < 0);
+  test('ROUND remove button centers text inside 64px pill',
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.css'), 'utf8').indexOf('.remove-text { color: #FF4245; text-align: center; font-weight: bold; left: 0px; top: 16px; width: 240px; height: 32px; font-size: 24px; line-height: 32px; }') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.hml'), 'utf8').indexOf('<stack class="remove-button" onclick="onRemove"><text class="remove-text">{{removeText}}</text></stack>') >= 0);
+  test('detailed chart mode removed from detail markup and JS',
+    detailHml.indexOf('onOpenFullChart') < 0 && detailHml.indexOf('onclick="onOpenFullChart"') < 0 &&
+    detailJs.indexOf('onOpenFullChart') < 0 && detailJs.indexOf('Nav.FULL') < 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.hml'), 'utf8').indexOf('onOpenFullChart') < 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('onOpenFullChart') < 0);
+  test('detail loads clicked symbol handoff from storage before falling back, on both shapes',
+    detailJs.indexOf('Store.loadActiveSymbol') >= 0 && detailJs.indexOf('that.bindSymbol(next)') >= 0 &&
+    detailJs.indexOf('this.bindSymbol(existing)') >= 0 && detailJs.indexOf('this._symbolReady') >= 0 &&
+    detailJs.indexOf('this.maybeReady()') >= 0 && detailJs.indexOf('getParams') < 0 &&
+    detailJs.indexOf('Nav.params') < 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('Store.loadActiveSymbol') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('that.bindSymbol(next)') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('getParams') < 0);
   equal('day/month zoom levels capped for 512KB Lite heap',
     Kline.zoomLevels('day').join(',') + '|' + Kline.zoomLevels('month').join(','), '6,10,16,20|6,10,16,20');
   equal('year zoom levels capped at 10', Kline.zoomLevels('year').join(','), '4,6,8,10');
@@ -699,7 +721,7 @@ function runV109NetworkAndStaticTests() {
     settingsHml.indexOf('onKeep(true)') >= 0 && settingsHml.indexOf('onKeep(false)') >= 0 &&
     settingsHml.indexOf('{{versionText}}') >= 0 && settingsHml.indexOf('腾讯财经') >= 0 &&
     settingsHml.indexOf('数据可能有延迟') >= 0 && settingsHml.indexOf('不构成任何投资建议') >= 0);
-  test('settings page displays v1.0.9 version string', settingsJs.indexOf('轻鸿股票 v1.0.9 (1009)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
+  test('settings page displays v1.0.10 version string', settingsJs.indexOf('轻鸿股票 v1.0.10 (1010)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
   test('settings CSS defines keep/version/declaration rows', settingsCss.indexOf('.keep-row') >= 0 &&
     settingsCss.indexOf('.version-line') >= 0 && settingsCss.indexOf('.decl-line') >= 0 && settingsCss.indexOf('.author-line') >= 0);
   test('settings cards and declarations carry static geometry classes',
@@ -709,6 +731,33 @@ function runV109NetworkAndStaticTests() {
   test('settings and add pages import Screen/Store/Layout modules as needed',
     settingsJs.indexOf('common/layout.js') >= 0 && settingsJs.indexOf('common/screen.js') >= 0 &&
     addJs.indexOf('common/layout.js') >= 0);
+
+  // v1.0.10 回归：模拟多页独立运行时（globalThis 状态为空），详情页必须读取首页写入的标的交接
+  Session._reset();
+  Layout._reset();
+  deviceHandler = function (options) {
+    options.success({ windowWidth: 408, windowHeight: 480, screenShape: 'rect', model: 'FIT 5 Pro', apiVersion: 23 });
+  };
+  storageData.ws_symbols = 'NVDA,AAPL,TSLA';
+  storageData.ws_active_symbol = '';
+  const homePage = instantiatePage('entry/src/main/js/MainAbility/pages/index/index.js');
+  homePage.onInit();
+  homePage.onOpen(1);
+  test('home row 1 (AAPL) writes handoff symbol and navigates to FIT detail',
+    storageData.ws_active_symbol === 'AAPL' && mocks['@system.router'].history.slice(-1)[0] === 'pages/detail/detail');
+  Session._reset();
+  const handoffPage = instantiatePage('entry/src/main/js/MainAbility/pages/detail/detail.js');
+  handoffPage.onInit();
+  test('fresh detail runtime opens clicked AAPL from storage handoff instead of default NVDA',
+    handoffPage.symbol === 'AAPL' && handoffPage.detailSymbol === 'AAPL' && handoffPage.ready === true);
+  Session._reset();
+  Layout._reset();
+  storageData.ws_active_symbol = 'TSLA';
+  const handoffRound = instantiatePage('entry/src/main/js/MainAbility/pages/detail_r/detail_r.js');
+  handoffRound.onInit();
+  test('fresh round detail runtime opens clicked TSLA from storage handoff instead of default NVDA',
+    handoffRound.symbol === 'TSLA' && handoffRound.detailSymbol === 'TSLA' && handoffRound.ready === true);
+  storageData.ws_active_symbol = 'AAPL';
 
   const compat = require('./check-lite-compat.js');
   test('compat checker flags regex literal', compat.scanText('var r = /x/g;').length > 0);
@@ -725,6 +774,7 @@ function runV109NetworkAndStaticTests() {
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 }
+
 
 
 
