@@ -16,9 +16,9 @@
   （与 launcher 92×92 图标同一设计）。
 - node 使用 DevEco 自带：`C:\Program Files\Huawei\DevEco Studio\tools\node\node.exe`。
 - 工具链：DevEco Studio 26.0.1.450 / SDK 26.0.1.130 / hvigor 6.26.22。
-- Git：`origin=https://github.com/ydbeggar/LiteHarmonyStocks.git`（公开）；本仓库局部
-  `http.proxy=http://127.0.0.1:7897`（代理未监听时需临时调整/关闭）；`.sign/` 是签名凭据，禁止提交，
-  已加入 `.gitignore`。
+- Git：`origin=https://github.com/ydbeggar/LiteHarmonyStocks.git`（公开）；本机 7897 代理经常未监听，
+  2026-12-23 推送 v1.0.6 时已移除仓库局部 `http.proxy` 并直连推送成功（若直连失败再临时 `-c http.proxy=<可用端口>`）；
+  `.sign/` 是签名凭据，禁止提交，已加入 `.gitignore`。
 
 ## 平台硬限制（踩坑，务必遵守）
 
