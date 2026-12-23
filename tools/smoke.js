@@ -515,15 +515,15 @@ function runV109NetworkAndStaticTests() {
     config.module.js[0].pages.every(function (p) { return p.indexOf('fullchart') < 0; }) &&
     !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart')) &&
     !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart_r')));
-  equal('upgrade version code', config.app.version.code, 1010);
-  equal('upgrade version name', config.app.version.name, '1.0.10');
+  equal('upgrade version code', config.app.version.code, 1100);
+  equal('upgrade version name', config.app.version.name, '1.1.0');
   equal('distroFilter supports rect and circle only', config.module.distroFilter.screenShape.value.join(','), 'rect,circle');
   equal('distroFilter targets 408x480 and 466x466 only', config.module.distroFilter.screenWindow.value.join(','),
     '408*480,466*466');
   const app = fs.readFileSync(path.join(ROOT, 'AppScope/app.json5'), 'utf8');
   test('bundle name consistent', app.indexOf('com.liteharmony.stocks') >= 0 && config.app.bundleName === 'com.liteharmony.stocks');
   test('vendor renamed to liteharmony', app.indexOf('"vendor": "liteharmony"') >= 0 && config.app.vendor === 'liteharmony');
-  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1010') >= 0 && app.indexOf('"versionName": "1.0.10"') >= 0);
+  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1100') >= 0 && app.indexOf('"versionName": "1.1.0"') >= 0);
   const appStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'AppScope/res/element/string.json'), 'utf8'));
   const entryStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8'));
   test('launcher label renamed to 轻鸿股票', appStrings.string.some(function (e) { return e.name === 'app_name' && e.value === '轻鸿股票'; }) &&
@@ -721,7 +721,7 @@ function runV109NetworkAndStaticTests() {
     settingsHml.indexOf('onKeep(true)') >= 0 && settingsHml.indexOf('onKeep(false)') >= 0 &&
     settingsHml.indexOf('{{versionText}}') >= 0 && settingsHml.indexOf('腾讯财经') >= 0 &&
     settingsHml.indexOf('数据可能有延迟') >= 0 && settingsHml.indexOf('不构成任何投资建议') >= 0);
-  test('settings page displays v1.0.10 version string', settingsJs.indexOf('轻鸿股票 v1.0.10 (1010)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
+  test('settings page displays v1.1.0 version string', settingsJs.indexOf('轻鸿股票 v1.1.0 (1100)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
   test('settings CSS defines keep/version/declaration rows', settingsCss.indexOf('.keep-row') >= 0 &&
     settingsCss.indexOf('.version-line') >= 0 && settingsCss.indexOf('.decl-line') >= 0 && settingsCss.indexOf('.author-line') >= 0);
   test('settings cards and declarations carry static geometry classes',
@@ -758,6 +758,36 @@ function runV109NetworkAndStaticTests() {
   test('fresh round detail runtime opens clicked TSLA from storage handoff instead of default NVDA',
     handoffRound.symbol === 'TSLA' && handoffRound.detailSymbol === 'TSLA' && handoffRound.ready === true);
   storageData.ws_active_symbol = 'AAPL';
+
+  // v1.1.0 回归：所有带文字的可点击控件使用 stack 背景 + 绝对定位居中 text，禁止 div 文本控件
+  const idxHml = fs.readFileSync(path.join(pagesRoot, 'index/index.hml'), 'utf8');
+  const idxCss = fs.readFileSync(path.join(pagesRoot, 'index/index.css'), 'utf8');
+  const idxRHml = fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.hml'), 'utf8');
+  const idxRCss = fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.css'), 'utf8');
+  const addRHml = fs.readFileSync(path.join(pagesRoot, 'add_r/add_r.hml'), 'utf8');
+  const addRCss = fs.readFileSync(path.join(pagesRoot, 'add_r/add_r.css'), 'utf8');
+  const settingsRHml = fs.readFileSync(path.join(pagesRoot, 'settings_r/settings_r.hml'), 'utf8');
+  const settingsRCss = fs.readFileSync(path.join(pagesRoot, 'settings_r/settings_r.css'), 'utf8');
+  test('empty-home add button is centered stack text (FIT)', idxHml.indexOf('<stack class="primary-button empty-add" onclick="onAddView">') >= 0 && idxHml.indexOf('<div class="primary-button') < 0 && idxCss.indexOf('left: 0px; top: 27px; width: 352px; height: 42px;') >= 0);
+  test('empty-home add button is centered stack text (ROUND)', idxRHml.indexOf('<stack class="primary-button empty-add" onclick="onAddView">') >= 0 && idxRHml.indexOf('<div class="primary-button') < 0 && idxRCss.indexOf('left: 0px; top: 18px; width: 260px; height: 32px;') >= 0);
+  test('search button is centered stack text (FIT)', addHml.indexOf('<stack class="search-button" onclick="onSearch">') >= 0 && addHml.indexOf('<div class="search-button') < 0 && addCss.indexOf('left: 0px; top: 19px; width: 96px; height: 38px;') >= 0);
+  test('search button is centered stack text (ROUND)', addRHml.indexOf('<stack class="search-button" onclick="onSearch">') >= 0 && addRHml.indexOf('<div class="search-button') < 0 && addRCss.indexOf('left: 0px; top: 15px; width: 86px; height: 32px;') >= 0);
+  test('keep-on pills are centered stack text (FIT)', settingsHml.indexOf('<stack class="keep-opt"') >= 0 && settingsHml.indexOf('<div class="keep-opt"') < 0 && settingsCss.indexOf('left: 0px; top: 9px; width: 82px; height: 34px;') >= 0);
+  test('keep-on pills are centered stack text (ROUND)', settingsRHml.indexOf('<stack class="keep-opt"') >= 0 && settingsRHml.indexOf('<div class="keep-opt"') < 0 && settingsRCss.indexOf('left: 0px; top: 6px; width: 62px; height: 28px;') >= 0);
+  test('round result row text vertically centered in 60px card', addRCss.indexOf('.result-symbol') >= 0 && addRCss.indexOf('top: 14px; width: 120px; height: 32px;') >= 0 && addRCss.indexOf('top: 16px; width: 104px; height: 28px;') >= 0 && addRCss.indexOf('top: 16px; width: 62px; height: 28px;') >= 0);
+  const clickableControlChecks = [
+    ['index/index.hml', '<stack class="status-button"'], ['index/index.hml', '<stack class="primary-button empty-add"'],
+    ['detail/detail.hml', '<stack class="remove-button"'], ['index_r/index_r.hml', '<stack class="status-button"'],
+    ['detail_r/detail_r.hml', '<stack class="remove-button"'], ['add/add.hml', '<stack class="search-button"'],
+    ['add_r/add_r.hml', '<stack class="search-button"'], ['settings/settings.hml', '<stack class="keep-opt"'],
+    ['settings_r/settings_r.hml', '<stack class="keep-opt"']
+  ];
+  test('no text-label control remains inside a div wrapper', clickableControlChecks.every(function (entry) {
+    const html = fs.readFileSync(path.join(pagesRoot, entry[0]), 'utf8');
+    return html.indexOf(entry[1]) >= 0 && html.indexOf('<div class="status-button"') < 0 &&
+      html.indexOf('<div class="remove-button"') < 0 && html.indexOf('<div class="search-button"') < 0 &&
+      html.indexOf('<div class="primary-button') < 0 && html.indexOf('<div class="keep-opt"') < 0;
+  }));
 
   const compat = require('./check-lite-compat.js');
   test('compat checker flags regex literal', compat.scanText('var r = /x/g;').length > 0);

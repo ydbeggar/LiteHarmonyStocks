@@ -3,8 +3,8 @@
     "bundleName": "com.liteharmony.stocks",
     "vendor": "liteharmony",
     "version": {
-      "code": 1010,
-      "name": "1.0.10"
+      "code": 1100,
+      "name": "1.1.0"
     },
     "apiVersion": {
       "compatible": 60100023,

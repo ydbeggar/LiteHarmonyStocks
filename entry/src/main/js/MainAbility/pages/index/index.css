@@ -23,6 +23,6 @@
 .empty-home { background-color: transparent; left: 28px; top: 154px; width: 352px; height: 270px; }
 .empty-title { color: #FFFFFF; text-align: center; font-weight: bold; width: 352px; height: 46px; font-size: 38px; line-height: 46px; }
 .empty-sub { color: #B3B3B8; text-align: center; top: 64px; width: 352px; height: 36px; font-size: 28px; line-height: 36px; }
-.primary-button { background-color: #0091FF; text-align: center; }
+.primary-button { background-color: #0091FF; }
 .empty-add { top: 166px; width: 352px; height: 96px; border-radius: 48px; }
-.primary-text { color: #FFFFFF; text-align: center; font-weight: bold; width: 352px; height: 42px; font-size: 32px; line-height: 42px; }
+.primary-text { color: #FFFFFF; text-align: center; font-weight: bold; left: 0px; top: 27px; width: 352px; height: 42px; font-size: 32px; line-height: 42px; }

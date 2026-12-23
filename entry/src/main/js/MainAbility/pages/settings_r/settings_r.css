@@ -17,8 +17,8 @@
 .scheme-down { left: 150px; top: 36px; width: 120px; height: 26px; font-size: 20px; line-height: 26px; }
 .keep-row { flex-direction: row; align-items: center; left: 103px; top: 252px; width: 260px; height: 40px; }
 .keep-label { color: #FFFFFF; width: 112px; height: 30px; font-size: 22px; line-height: 30px; }
-.keep-opt { justify-content: center; align-items: center; width: 62px; height: 40px; border-radius: 20px; margin-left: 8px; }
-.keep-opt-text { text-align: center; width: 62px; height: 28px; font-size: 21px; line-height: 28px; }
+.keep-opt { width: 62px; height: 40px; border-radius: 20px; margin-left: 8px; }
+.keep-opt-text { text-align: center; left: 0px; top: 6px; width: 62px; height: 28px; font-size: 21px; line-height: 28px; }
 .version-line { text-align: center; color: #BFBFBF; left: 83px; top: 300px; width: 300px; height: 24px; font-size: 18px; line-height: 24px; }
 .author-line { text-align: center; color: #BFBFBF; left: 83px; top: 324px; width: 300px; height: 24px; font-size: 18px; line-height: 24px; }
 .decl-line { text-align: center; color: #8C8C8C; }

@@ -7,14 +7,14 @@
 .add-input { background-color: #141416; border-width: 1px; border-color: #2C2C2E; color: #FFFFFF; placeholder-color: #6B6B70; left: 73px; top: 112px; width: 206px; height: 62px; border-radius: 18px; padding-left: 14px; padding-right: 10px; font-size: 24px; }
 .search-button { background-color: #0091FF; left: 291px; top: 112px; width: 86px; height: 62px; border-radius: 31px; }
 .search-button:active { background-color: #0077D6; }
-.search-text { color: #FFFFFF; text-align: center; font-weight: bold; width: 86px; height: 32px; font-size: 24px; line-height: 32px; }
+.search-text { color: #FFFFFF; text-align: center; font-weight: bold; left: 0px; top: 15px; width: 86px; height: 32px; font-size: 24px; line-height: 32px; }
 .add-message { text-align: center; left: 78px; top: 186px; width: 310px; height: 26px; font-size: 18px; line-height: 26px; }
 .list-layer { background-color: transparent; left: 0px; top: 0px; width: 466px; height: 466px; }
 .add-list { background-color: transparent; left: 73px; top: 220px; width: 320px; height: 170px; }
 .result-item { background-color: transparent; width: 320px; height: 66px; }
 .result-card { background-color: #141416; border-width: 1px; border-color: #2C2C2E; width: 320px; height: 60px; border-radius: 18px; }
 .result-card:active { background-color: #2C2C2E; }
-.result-symbol { color: #FFFFFF; font-weight: bold; left: 14px; top: 12px; width: 120px; height: 32px; font-size: 21px; line-height: 32px; }
-.result-name { color: #8C8C8C; left: 134px; top: 14px; width: 104px; height: 28px; font-size: 18px; line-height: 28px; }
-.result-badge { text-align: right; left: 244px; top: 14px; width: 62px; height: 28px; font-size: 18px; line-height: 28px; }
+.result-symbol { color: #FFFFFF; font-weight: bold; left: 14px; top: 14px; width: 120px; height: 32px; font-size: 21px; line-height: 32px; }
+.result-name { color: #8C8C8C; left: 134px; top: 16px; width: 104px; height: 28px; font-size: 18px; line-height: 28px; }
+.result-badge { text-align: right; left: 244px; top: 16px; width: 62px; height: 28px; font-size: 18px; line-height: 28px; }
 

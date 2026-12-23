@@ -4,9 +4,9 @@
     </stack>
     <text class="nav-title">添加股票</text>
     <input class="add-input" type="text" placeholder="代码或英文缩写" maxlength="16" onchange="onQueryChange" />
-    <div class="search-button" onclick="onSearch">
+    <stack class="search-button" onclick="onSearch">
         <text class="search-text">搜索</text>
-    </div>
+    </stack>
     <text class="add-message" style="color: {{addMessageColor}};">{{addMessage}}</text>
     <stack class="list-layer" if="{{ready}}">
         <list class="add-list" id="addList" if="{{hasAddResults}}">

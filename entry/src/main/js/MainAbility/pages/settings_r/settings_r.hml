@@ -21,12 +21,12 @@
 
             <div class="keep-row">
                 <text class="keep-label">屏幕常亮</text>
-                <div class="keep-opt" style="background-color: {{kOnBg}};" onclick="onKeep(true)">
+                <stack class="keep-opt" style="background-color: {{kOnBg}};" onclick="onKeep(true)">
                     <text class="keep-opt-text" style="color: {{kOnFg}};">开</text>
-                </div>
-                <div class="keep-opt" style="background-color: {{kOffBg}};" onclick="onKeep(false)">
+                </stack>
+                <stack class="keep-opt" style="background-color: {{kOffBg}};" onclick="onKeep(false)">
                     <text class="keep-opt-text" style="color: {{kOffFg}};">关</text>
-                </div>
+                </stack>
             </div>
 
             <text class="version-line">{{versionText}}</text>

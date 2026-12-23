@@ -19,9 +19,9 @@
             <stack class="empty-home" if="{{showEmpty}}">
                 <text class="empty-title">还没有自选股</text>
                 <text class="empty-sub">添加后自动获取报价</text>
-                <div class="primary-button empty-add" onclick="onAddView">
+                <stack class="primary-button empty-add" onclick="onAddView">
                     <text class="primary-text">添加股票</text>
-                </div>
+                </stack>
             </stack>
 
             <image class="shader" src="/common/shader.png" if="{{hasSymbols}}"></image>
