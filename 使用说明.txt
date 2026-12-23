@@ -1,4 +1,16 @@
-轻鸿股票 1.0.7 · 周期胶囊文字居中 + K 线详细看图模式（缩放 / 前后翻看 / 价格刻度 / OHLC 信息）
+轻鸿股票 1.0.8 · 安装兼容性修复（功能与界面同 1.0.7）
+
+0. 1.0.8 更新（相对 1.0.7）
+
+1. 背景：v1.0.6 / v1.0.7 自制签名后在 FIT 5 Pro 安装失败；对照可正常安装的 v1.0.5，逐项比较签名包内 config.json / manifest.json / pack.info / 资源索引 / 文件清单，确认打包元数据唯一实质差异只有两处：
+   - module.distroFilter：v1.0.5 为单值 rect / 408*480；v1.0.6/v1.0.7 改为 rect+circle / 408*480+466*466+454*454+390*390。
+   - app_desc：从 v1.0.5 的 16 字短描述改为 47~54 字长描述（含分时/K线/GT 等文案）。
+   另发现自制签名工具会把签名包 config.json 的 app.version.code 归零，并把 app.bundleName 统一为 drt.sign.2diy.nexus.ymarv；如直接覆盖旧版，存在同应用 ID / 同 versionCode 覆盖安装风险。
+2. 修复：v1.0.8（versionCode 1008）将 distroFilter 与 app_desc 回退为 v1.0.5 同款（单值 rect / 408*480、短描述）；manifest.json / 权限 / 图标 / 页面路由与 v1.0.5 一致，配置与资源索引尺寸恢复一致。v1.0.7 全部功能与 GT 运行时等比缩放布局保持不变（layout.js 不依赖 distroFilter）。
+3. 安装方式（重要）：请先卸载手表上已安装的旧版轻鸿股票，再用自制签名工具对 v1.0.8 签名并安装，避免同 ID 覆盖异常。
+4. 验证：smoke 343/343；release 构建 BIN-only 15 条目 / 0 PNG / 0 .bc；Lite 兼容性检查通过；无头模拟器 FIT 设置页正常显示“轻鸿股票 v1.0.8 (1008)”，无 JS 异常。
+
+以下为 1.0.7 的功能与设计说明（1.0.8 功能与界面完全沿用）。
 
 一、本版更新（相对 1.0.6）
 
@@ -85,15 +97,14 @@
 
 四、安装包（未签名，需自行签名）
 
-- 桌面：轻鸿股票-v1.0.7-unsigned-final.app
-        轻鸿股票-v1.0.7-unsigned-final.hap
+- 桌面：轻鸿股票-v1.0.8-unsigned-final.app
+        轻鸿股票-v1.0.8-unsigned-final.hap
         应用图标.png（1024×1024，沿用 1.0.5 设计，内容未变）
 - SHA256：
-  app  202FA323527EA2F7BFA0B2C3914B96B9E4EE168443BCF265C649473CFA237263（39,726 B）
-  hap  CA690BE17045040122F27729A7250ADB111969D5598FF056DBF4686A239085D4（46,433 B）
-- 包结构与此前可实机运行的 1.0.3~1.0.6 及轻鸿浏览器 1.2.0.r 同构。
-- 安装建议：如手表上已有旧版轻鸿股票，可直接覆盖安装（versionCode 1007 > 1006）；若签名工具提示覆盖失败，
-  先卸载旧版再安装。
+  app  2A843238D757A3F7F618A17CF3CB596151C717AC5D0A14195A1E617817F5F7F6（39,618 B）
+  hap  5EECD1469AA879C1EBA79C4254AFCF819A3A765D605B772AC45AA8DBAB8D1893（46,319 B）
+- 包结构与此前可实机运行的 1.0.5 及轻鸿浏览器 1.2.0.r 同构（配置/资源索引与 1.0.5 字节尺寸一致）。
+- 安装建议：请先卸载手表上已有旧版轻鸿股票，再签名安装 v1.0.8；不要直接覆盖安装。
 
 五、功能与行情口径
 
@@ -110,7 +121,7 @@
 工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
 运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
 smoke → hvigor release assembleHap → pack-app → verify-build（含 Lite JS 兼容性检查）。
-产物位于 dist\unsigned\轻鸿股票-v1.0.7-unsigned-final.app 和 .hap。
+产物位于 dist\unsigned\轻鸿股票-v1.0.8-unsigned-final.app 和 .hap。
 - node tools\smoke.js              预期 343 passed, 0 failed
 - node tools\check-lite-compat.js  预期通过（全部源码 JS 文件）
 

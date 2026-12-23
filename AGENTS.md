@@ -3,7 +3,7 @@
 纯 JS `liteWearable` 应用，目标 **HUAWEI WATCH FIT 5 Pro**（408×480 方屏）与 **HUAWEI WATCH GT 系列圆屏**
 （466×466 / 454×454 / 390×390，按 466 基准等比缩放）。API 23+，仅深色。
 应用显示名称 `轻鸿股票`，包名 `com.liteharmony.stocks`，vendor `liteharmony`，作者 豚鼠；
-当前版本 **1.0.7（versionCode 1007）**（1.0.3 起真机可安装可运行）。
+当前版本 **1.0.8（versionCode 1008）**（1.0.3 起真机可安装可运行）。
 
 ## 工程位置与构建
 
@@ -11,7 +11,7 @@
   hvigor 拒绝中文路径，不要放进中文目录）。
 - 构建（PowerShell 7）：`pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1`
   依次执行 smoke → hvigor release `assembleHap` → `pack-app.ps1` → `verify-build.ps1`（可 `-SkipSmoke`）。
-- 产物：`dist\unsigned\轻鸿股票-v1.0.7-unsigned-final.app` 与 `.hap`。
+- 产物：`dist\unsigned\轻鸿股票-v1.0.8-unsigned-final.app` 与 `.hap`。
 - 发布图标：`python tools\gen_release_icon.py <输出路径>` 生成 1024×1024 `应用图标.png`
   （与 launcher 92×92 图标同一设计）。
 - node 使用 DevEco 自带：`C:\Program Files\Huawei\DevEco Studio\tools\node\node.exe`。
@@ -41,7 +41,8 @@
    可用 `@system.brightness.setKeepScreenOn`（`common/screen.js`），`@system.device.getInfo` 可取屏幕尺寸。
 7. 单页 JS 体积：引擎 >48KB 会打印 `File exceeds size limit but allowed on simulator`，只是警告；
    真机安装上限 112KB（浏览器 1.2.0.r reader 约 99KB 已实机运行）。**v1.0.7 当前 release 页面 JS 112,081 B（约 109.5KB），距上限仅约 2.6KB**，新增功能必须严格控制 HML 绑定字段与页面 JS 体积（多用 `for` 循环 + 复用 `g` 字段），并保持 `verify-build.ps1` 检查通过。
-8. 每次发版必须升 versionCode（同号覆盖不同内容曾导致真机安装崩溃重启）。
+8. 每次发版必须升 versionCode（同号覆盖不同内容曾导致真机安装崩溃重启）。**自制签名工具会把签名包 `config.json` 的 `app.version.code` 归零并把 `app.bundleName` 统一改为 `drt.sign.2diy.nexus.ymarv`**；安装前先卸载旧版轻鸿股票，避免覆盖安装异常。
+9. **打包配置保持 v1.0.5 可安装基线（v1.0.8 经验）**：本地 DIY 签名安装链路对多值 `distroFilter`（`screenShape` rect+circle、`screenWindow` 4 个分辨率）或较长 `app_desc` 可能校验失败，v1.0.6/v1.0.7 因此安装失败；`config.json` 的 `distroFilter` 保持单值 `rect` / `408*480`，`app_desc` 保持短描述（18 字以内）。GT 圆屏布局由运行时 `common/layout.js` 适配，不依赖 distroFilter；如需上架应用市场向 GT 分发，另用市场分发配置。
 9. **Lite JS 堆上限 512KB（524288 B）**：`Simulator.exe -hs` 最大只接受 524288，模拟器 OOM 日志为
    `[JS Exception]: JS HEAP OOM`，常出现在 WebSocket 抓帧触发重绘时。不要常驻大量对象/长字符串；
    目录用紧凑 RAW 按需解析（`common/catalog.js`），详情指标行用 `indicatorRows/extraRows` 循环渲染，

@@ -483,15 +483,15 @@ function runNetworkTests() {
 
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/config.json'), 'utf8'));
   equal('single Lite page', config.module.js[0].pages.join(','), 'pages/index/index');
-  equal('upgrade version code', config.app.version.code, 1007);
-  equal('upgrade version name', config.app.version.name, '1.0.7');
-  equal('rect and circle filters enabled', config.module.distroFilter.screenShape.value.join(','), 'rect,circle');
-  equal('GT and FIT resolution filters enabled', config.module.distroFilter.screenWindow.value.join(','),
-    '408*480,466*466,454*454,390*390');
+  equal('upgrade version code', config.app.version.code, 1008);
+  equal('upgrade version name', config.app.version.name, '1.0.8');
+  equal('distroFilter rolled back to known-good FIT shape', config.module.distroFilter.screenShape.value.join(','), 'rect');
+  equal('distroFilter rolled back to known-good FIT resolution', config.module.distroFilter.screenWindow.value.join(','),
+    '408*480');
   const app = fs.readFileSync(path.join(ROOT, 'AppScope/app.json5'), 'utf8');
   test('bundle name consistent', app.indexOf('com.liteharmony.stocks') >= 0 && config.app.bundleName === 'com.liteharmony.stocks');
   test('vendor renamed to liteharmony', app.indexOf('"vendor": "liteharmony"') >= 0 && config.app.vendor === 'liteharmony');
-  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1007') >= 0 && app.indexOf('"versionName": "1.0.7"') >= 0);
+  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1008') >= 0 && app.indexOf('"versionName": "1.0.8"') >= 0);
   const appStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'AppScope/res/element/string.json'), 'utf8'));
   const entryStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8'));
   test('launcher label renamed to 轻鸿股票', appStrings.string.some(function (e) { return e.name === 'app_name' && e.value === '轻鸿股票'; }) &&
@@ -525,7 +525,7 @@ function runNetworkTests() {
   const pageCss = fs.readFileSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/index/index.css'), 'utf8');
   test('all 40px icons explicitly centered in 70px discs', pageCss.indexOf('.corner-icon { left: 15px; top: 15px;') >= 0 && pageCss.indexOf('.nav-icon { left: 15px; top: 15px;') >= 0);
   test('pager dots use computed center offsets', pageSource.indexOf('dot0Left: 4') >= 0 && pageSource.indexOf('dot1Left: 9') >= 0);
-  test('page source shows 轻鸿股票 v1.0.7 version text', pageSource.indexOf('轻鸿股票 v1.0.7 (1007)') >= 0 && pageSource.indexOf('腕上行情') < 0);
+  test('page source shows 轻鸿股票 v1.0.8 version text', pageSource.indexOf('轻鸿股票 v1.0.8 (1008)') >= 0 && pageSource.indexOf('腕上行情') < 0);
   const pageHml = fs.readFileSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/index/index.hml'), 'utf8');
   test('home header renamed to 轻鸿股票', pageHml.indexOf('class="home-title"') >= 0 && pageHml.indexOf('>轻鸿股票</text>') >= 0 && pageHml.indexOf('腕上行情') < 0);
   test('settings shows author 豚鼠', pageHml.indexOf('作者：豚鼠') >= 0 && pageCss.indexOf('.author-line') >= 0);
