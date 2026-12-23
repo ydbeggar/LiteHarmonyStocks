@@ -1,0 +1,45 @@
+<stack class="root">
+    <stack class="stage" if="{{ready}}">
+        <stack class="view">
+            <text class="home-title">轻鸿股票</text>
+            <list class="stock-list" ref="homeList" id="homeList" rotationvibrate="true" if="{{hasSymbols}}">
+                <list-item class="stock-item" for="{{(index, item) in rows}}" tid="symbol">
+                    <stack class="stock-card" onclick="onOpen(index)">
+                        <text class="stock-symbol">{{item.symbol}}</text>
+                        <text class="stock-name">{{item.name}}</text>
+                        <text class="stock-price">{{item.priceText}}</text>
+                        <text class="stock-change" style="color: {{item.changeColor}};">{{item.changeText}}</text>
+                    </stack>
+                </list-item>
+                <list-item class="list-tail-item">
+                    <div class="list-tail"></div>
+                </list-item>
+            </list>
+
+            <stack class="empty-home" if="{{showEmpty}}">
+                <text class="empty-title">还没有自选股</text>
+                <text class="empty-sub">添加后自动获取报价</text>
+                <div class="primary-button empty-add" onclick="onAddView">
+                    <text class="primary-text">添加股票</text>
+                </div>
+            </stack>
+
+            <image class="shader" src="/common/shader.png" if="{{hasSymbols}}"></image>
+            <div class="bottom-bar" if="{{hasSymbols}}"></div>
+
+            <stack class="status-button" onclick="onRefresh" if="{{hasSymbols}}">
+                <text class="status-text">{{statusText}}</text>
+            </stack>
+            <stack class="corner-hot settings-button" onclick="onSettings" if="{{hasSymbols}}">
+                <stack class="corner-disc">
+                    <image class="corner-icon" src="/common/ic_settings.png"></image>
+                </stack>
+            </stack>
+            <stack class="corner-hot home-add" onclick="onAddView">
+                <stack class="corner-disc">
+                    <image class="corner-icon" src="/common/ic_plus.png"></image>
+                </stack>
+            </stack>
+        </stack>
+    </stack>
+</stack>

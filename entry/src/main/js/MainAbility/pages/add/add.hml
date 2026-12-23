@@ -1,0 +1,22 @@
+<stack class="root" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <stack class="nav-hot" onclick="onBack">
+        <stack class="nav-disc"><image class="nav-icon" src="/common/ic_back.png"></image></stack>
+    </stack>
+    <text class="nav-title">添加股票</text>
+    <input class="add-input" type="text" placeholder="代码或英文缩写" maxlength="16" onchange="onQueryChange" />
+    <div class="search-button" onclick="onSearch">
+        <text class="search-text">搜索</text>
+    </div>
+    <text class="add-message" style="color: {{addMessageColor}};">{{addMessage}}</text>
+    <stack class="list-layer" if="{{ready}}">
+        <list class="add-list" id="addList" if="{{hasAddResults}}">
+            <list-item class="result-item" for="{{(index, item) in addResults}}" tid="symbol">
+                <stack class="result-card" onclick="onAddResult(index)">
+                    <text class="result-symbol">{{item.symbol}}</text>
+                    <text class="result-name">{{item.name}}</text>
+                    <text class="result-badge" style="color: {{item.badgeColor}};">{{item.badge}}</text>
+                </stack>
+            </list-item>
+        </list>
+    </stack>
+</stack>

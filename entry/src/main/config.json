@@ -3,8 +3,8 @@
     "bundleName": "com.liteharmony.stocks",
     "vendor": "liteharmony",
     "version": {
-      "code": 1008,
-      "name": "1.0.8"
+      "code": 1009,
+      "name": "1.0.9"
     },
     "apiVersion": {
       "compatible": 60100023,
@@ -28,13 +28,15 @@
       "screenShape": {
         "policy": "include",
         "value": [
-          "rect"
+          "rect",
+          "circle"
         ]
       },
       "screenWindow": {
         "policy": "include",
         "value": [
-          "408*480"
+          "408*480",
+          "466*466"
         ]
       }
     },
@@ -53,7 +55,16 @@
       {
         "name": ".MainAbility",
         "pages": [
-          "pages/index/index"
+          "pages/index/index",
+          "pages/index_r/index_r",
+          "pages/detail/detail",
+          "pages/detail_r/detail_r",
+          "pages/fullchart/fullchart",
+          "pages/fullchart_r/fullchart_r",
+          "pages/add/add",
+          "pages/add_r/add_r",
+          "pages/settings/settings",
+          "pages/settings_r/settings_r"
         ]
       }
     ],

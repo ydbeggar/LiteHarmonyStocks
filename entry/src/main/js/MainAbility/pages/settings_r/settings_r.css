@@ -1,0 +1,28 @@
+.root { background-color: #000000; width: 466px; height: 466px; }
+.stage { width: 466px; height: 466px; }
+.view { width: 466px; height: 466px; background-color: #000000; }
+.nav-hot { background-color: transparent; left: 96px; top: 56px; width: 68px; height: 68px; }
+.nav-disc { background-color: rgba(255, 255, 255, 0.095); left: 5px; top: 5px; width: 58px; height: 58px; border-radius: 29px; }
+.nav-icon { left: 12px; top: 12px; width: 34px; height: 34px; }
+.nav-title { color: #FFFFFF; text-align: center; left: 123px; top: 58px; width: 220px; height: 44px; font-size: 28px; line-height: 44px; }
+.scheme-card { border-width: 2px; }
+.scheme-card:active { background-color: #2C2C2E; }
+.scheme-red { left: 83px; top: 104px; width: 300px; height: 68px; border-radius: 20px; }
+.scheme-green { left: 83px; top: 180px; width: 300px; height: 68px; border-radius: 20px; }
+.scheme-title { color: #FFFFFF; font-weight: bold; left: 18px; top: 4px; width: 170px; height: 32px; font-size: 24px; line-height: 32px; }
+.scheme-selected { color: #0091FF; text-align: right; left: 200px; top: 8px; width: 80px; height: 26px; font-size: 18px; line-height: 26px; }
+.red-text { color: #FF4245; }
+.green-text { color: #30D158; }
+.scheme-up { left: 18px; top: 36px; width: 120px; height: 26px; font-size: 20px; line-height: 26px; }
+.scheme-down { left: 150px; top: 36px; width: 120px; height: 26px; font-size: 20px; line-height: 26px; }
+.keep-row { flex-direction: row; align-items: center; left: 103px; top: 252px; width: 260px; height: 40px; }
+.keep-label { color: #FFFFFF; width: 112px; height: 30px; font-size: 22px; line-height: 30px; }
+.keep-opt { justify-content: center; align-items: center; width: 62px; height: 40px; border-radius: 20px; margin-left: 8px; }
+.keep-opt-text { text-align: center; width: 62px; height: 28px; font-size: 21px; line-height: 28px; }
+.version-line { text-align: center; color: #BFBFBF; left: 83px; top: 300px; width: 300px; height: 24px; font-size: 18px; line-height: 24px; }
+.author-line { text-align: center; color: #BFBFBF; left: 83px; top: 324px; width: 300px; height: 24px; font-size: 18px; line-height: 24px; }
+.decl-line { text-align: center; color: #8C8C8C; }
+.decl-1 { left: 93px; top: 350px; width: 280px; height: 20px; font-size: 15px; line-height: 20px; }
+.decl-2 { left: 93px; top: 368px; width: 280px; height: 20px; font-size: 15px; line-height: 20px; }
+.decl-3 { left: 93px; top: 386px; width: 280px; height: 20px; font-size: 15px; line-height: 20px; }
+

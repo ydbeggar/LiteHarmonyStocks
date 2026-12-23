@@ -1,0 +1,40 @@
+<stack class="root" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <stack class="stage" if="{{ready}}">
+        <stack class="view">
+            <stack class="nav-hot" onclick="onBack">
+                <stack class="nav-disc"><image class="nav-icon" src="/common/ic_back.png"></image></stack>
+            </stack>
+            <text class="nav-title">设置</text>
+
+            <stack class="scheme-card scheme-red" style="background-color: {{redUpBg}}; border-color: {{redUpBorder}};" onclick="onScheme(true)">
+                <text class="scheme-title">红涨绿跌</text>
+                <text class="scheme-selected">{{redUpMark}}</text>
+                <text class="scheme-up red-text">＋ 上涨</text>
+                <text class="scheme-down green-text">－ 下跌</text>
+            </stack>
+            <stack class="scheme-card scheme-green" style="background-color: {{greenUpBg}}; border-color: {{greenUpBorder}};" onclick="onScheme(false)">
+                <text class="scheme-title">绿涨红跌</text>
+                <text class="scheme-selected">{{greenUpMark}}</text>
+                <text class="scheme-up green-text">＋ 上涨</text>
+                <text class="scheme-down red-text">－ 下跌</text>
+            </stack>
+
+            <div class="keep-row">
+                <text class="keep-label">屏幕常亮</text>
+                <div class="keep-opt" style="background-color: {{kOnBg}};" onclick="onKeep(true)">
+                    <text class="keep-opt-text" style="color: {{kOnFg}};">开</text>
+                </div>
+                <div class="keep-opt" style="background-color: {{kOffBg}};" onclick="onKeep(false)">
+                    <text class="keep-opt-text" style="color: {{kOffFg}};">关</text>
+                </div>
+            </div>
+
+            <text class="version-line">{{versionText}}</text>
+            <text class="author-line">作者：豚鼠</text>
+            <text class="decl-line decl-1">A股、港股、美股数据来自腾讯财经</text>
+            <text class="decl-line decl-2">数据可能有延迟，仅供参考</text>
+            <text class="decl-line decl-3">不构成任何投资建议</text>
+        </stack>
+    </stack>
+</stack>
+

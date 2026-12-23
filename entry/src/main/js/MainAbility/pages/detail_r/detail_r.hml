@@ -1,0 +1,67 @@
+<stack class="root" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <stack class="stage" if="{{ready}}">
+        <stack class="view">
+            <swiper class="detail-swiper" vertical="true" loop="false" duration="180" indicator="false"
+                    index="{{detailPage}}" ref="detailSwiper" id="detailSwiper" onchange="onDetailChange">
+                <stack class="detail-page">
+                    <text class="detail-price">{{priceText}}</text>
+                    <text class="detail-currency">{{currencyText}}</text>
+                    <text class="detail-change" style="color: {{changeColor}};">{{changeText}}</text>
+
+                    <div class="period-row">
+                        <stack class="period-tab" for="{{(index, tab) in periodTabs}}" style="background-color: {{tab.bg}};" onclick="onPeriodTab(index)">
+                            <text class="period-text" style="color: {{tab.fg}};">{{tab.label}}</text>
+                        </stack>
+                    </div>
+
+                    <stack if="{{detailPage === 0}}" class="page">
+                        <stack class="chart-box" onclick="onOpenFullChart">
+                            <chart class="line-chart" onclick="onOpenFullChart" style="width: {{g.chartW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
+                            <stack class="k-chart" onclick="onOpenFullChart" if="{{showCandleChart}}">
+                                <div class="k-wick" for="{{(index, c) in kCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
+                                <div class="k-body" for="{{(index, c) in kCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
+                            </stack>
+                            <text class="k-date k-date-left" if="{{showCandleChart}}">{{kStartText}}</text>
+                            <text class="k-date k-date-right" if="{{showCandleChart}}">{{kEndText}}</text>
+                            <text class="chart-message" if="{{showChartMessage}}">{{chartMessage}}</text>
+                        </stack>
+                    </stack>
+                    <text class="quote-source">{{sourceText}}</text>
+                </stack>
+
+                <stack class="detail-page">
+                    <stack if="{{detailPage === 1}}" class="page">
+                        <div class="metric-row" style="top: {{item.top}};" for="{{(index, item) in indicatorRows}}">
+                            <text class="metric-label">{{item.label}}</text>
+                            <text class="metric-value">{{item.value}}</text>
+                        </div>
+                    </stack>
+                </stack>
+
+                <stack class="detail-page">
+                    <stack if="{{detailPage === 2}}" class="page">
+                        <div class="metric-row" style="top: {{item.top}};" for="{{(index, item) in extraRows}}">
+                            <text class="metric-label">{{item.label}}</text>
+                            <text class="metric-value">{{item.value}}</text>
+                        </div>
+                        <div class="remove-button" onclick="onRemove"><text class="remove-text">{{removeText}}</text></div>
+                    </stack>
+                </stack>
+            </swiper>
+
+            <stack class="pager-slot pager-0"><div class="pager-dot" style="left: {{dot0Left}}px; width: {{dot0Width}}px; background-color: {{dot0Color}};"></div></stack>
+            <stack class="pager-slot pager-1"><div class="pager-dot" style="left: {{dot1Left}}px; width: {{dot1Width}}px; background-color: {{dot1Color}};"></div></stack>
+            <stack class="pager-slot pager-2"><div class="pager-dot" style="left: {{dot2Left}}px; width: {{dot2Width}}px; background-color: {{dot2Color}};"></div></stack>
+
+            <stack class="nav-hot" onclick="onBack">
+                <stack class="nav-disc"><image class="nav-icon" src="/common/ic_back.png"></image></stack>
+            </stack>
+            <text class="nav-title">{{detailSymbol}}</text>
+        </stack>
+    </stack>
+</stack>
+
+
+
+
+

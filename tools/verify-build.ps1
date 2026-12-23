@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  构建后检查 HAP：BIN-only、方屏页面齐全（无圆屏页）、页面 JS 体积。
+  构建后检查 HAP：BIN-only、10 页 FIT/ROUND 双形态页面齐全、单页 JS 严格小于 48KB、Lite 兼容性。
 .DESCRIPTION
   由 tools/build.ps1 在 pack-app 之后调用；也可以手工：
     pwsh -File tools/verify-build.ps1
@@ -47,13 +47,23 @@ try {
   $required = @(
     'assets/js/MainAbility/app.js',
     'assets/js/MainAbility/pages/index/index.js',
+    'assets/js/MainAbility/pages/index_r/index_r.js',
+    'assets/js/MainAbility/pages/detail/detail.js',
+    'assets/js/MainAbility/pages/detail_r/detail_r.js',
+    'assets/js/MainAbility/pages/fullchart/fullchart.js',
+    'assets/js/MainAbility/pages/fullchart_r/fullchart_r.js',
+    'assets/js/MainAbility/pages/add/add.js',
+    'assets/js/MainAbility/pages/add_r/add_r.js',
+    'assets/js/MainAbility/pages/settings/settings.js',
+    'assets/js/MainAbility/pages/settings_r/settings_r.js',
     'assets/js/MainAbility/common/ic_back.png.bin',
     'assets/js/MainAbility/common/ic_plus.png.bin',
-    'assets/js/MainAbility/common/ic_settings.png.bin'
+    'assets/js/MainAbility/common/ic_settings.png.bin',
+    'assets/js/MainAbility/common/shader.png.bin'
   )
   foreach ($r in $required) {
     if (-not $entries.ContainsKey($r)) {
-      Write-Host "缺少页面：$r" -ForegroundColor Red
+      Write-Host "缺少页面或资源：$r" -ForegroundColor Red
       $fail += 1
     }
   }
@@ -79,23 +89,19 @@ try {
     }
   }
 
-  $roundLeft = @($entries.Keys | Where-Object { $_ -match 'pages/round/' })
-  if ($roundLeft.Count -gt 0) {
-    Write-Host "不应包含圆屏页面：" -ForegroundColor Red
-    $roundLeft | ForEach-Object { Write-Host "  $_" }
-    $fail += 1
-  }
-
+  # 官方错误码 34：单个 js 页面超过 48KB 会导致安装端转换 BC 失败，必须严格小于 48KB。
   $pageJs = @($entries.Keys | Where-Object { $_ -match '^assets/js/MainAbility/pages/.+\.js$' })
   $over = @()
   foreach ($p in $pageJs) {
-    if ($entries[$p] -gt 112KB) { $over += $p }
+    if ($entries[$p] -ge 48KB) { $over += $p }
   }
   if ($over.Count -gt 0) {
-    Write-Host "页面 JS 超过 112KB：" -ForegroundColor Red
+    Write-Host "页面 JS 超过 48KB：" -ForegroundColor Red
     $over | ForEach-Object { Write-Host "  $_ ($([math]::Round($entries[$_] / 1KB, 1)) KB)" }
     $fail += 1
   }
+  $maxPage = ($pageJs | ForEach-Object { $entries[$_] } | Measure-Object -Maximum).Maximum
+  Write-Host ("页面 JS    : {0} 页，最大 {1:N1} KB（上限 48 KB）" -f $pageJs.Count, ($maxPage / 1KB))
 
   # Lite JS 引擎兼容性：最终 HAP 里的页面/公共 JS 不得含正则字面量或 ES6+ 语法
   # （正则字面量会让整页 eval 失败 → 模拟器/手表黑屏）
@@ -152,4 +158,4 @@ try {
 if ($fail -gt 0) {
   throw "构建检查失败（$fail 项）"
 }
-Write-Host "构建检查通过：BIN-only / 无字节码 / 必需资源齐全 / 无圆屏页 / 页面 JS 体积合规 / Lite JS 无正则字面量与 ES6 语法" -ForegroundColor Green
+Write-Host "构建检查通过：BIN-only / 无字节码 / 10 页双形态页面齐全 / 页面 JS < 48KB / Lite JS 无正则字面量与 ES6 语法" -ForegroundColor Green

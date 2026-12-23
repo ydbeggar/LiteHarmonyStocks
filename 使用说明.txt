@@ -1,137 +1,94 @@
-轻鸿股票 1.0.8 · 安装兼容性修复（功能与界面同 1.0.7）
+轻鸿股票 1.0.9（versionCode 1009）· 安装“转换BC文件失败”修复 / 多页重构 / 仅适配 408×480 与 466×466
 
-0. 1.0.8 更新（相对 1.0.7）
+0. 1.0.9 更新（相对 1.0.8）
 
-1. 背景：v1.0.6 / v1.0.7 自制签名后在 FIT 5 Pro 安装失败；对照可正常安装的 v1.0.5，逐项比较签名包内 config.json / manifest.json / pack.info / 资源索引 / 文件清单，确认打包元数据唯一实质差异只有两处：
-   - module.distroFilter：v1.0.5 为单值 rect / 408*480；v1.0.6/v1.0.7 改为 rect+circle / 408*480+466*466+454*454+390*390。
-   - app_desc：从 v1.0.5 的 16 字短描述改为 47~54 字长描述（含分时/K线/GT 等文案）。
-   另发现自制签名工具会把签名包 config.json 的 app.version.code 归零，并把 app.bundleName 统一为 drt.sign.2diy.nexus.ymarv；如直接覆盖旧版，存在同应用 ID / 同 versionCode 覆盖安装风险。
-2. 修复：v1.0.8（versionCode 1008）将 distroFilter 与 app_desc 回退为 v1.0.5 同款（单值 rect / 408*480、短描述）；manifest.json / 权限 / 图标 / 页面路由与 v1.0.5 一致，配置与资源索引尺寸恢复一致。v1.0.7 全部功能与 GT 运行时等比缩放布局保持不变（layout.js 不依赖 distroFilter）。
-3. 安装方式（重要）：请先卸载手表上已安装的旧版轻鸿股票，再用自制签名工具对 v1.0.8 签名并安装，避免同 ID 覆盖异常。
-4. 验证：smoke 343/343；release 构建 BIN-only 15 条目 / 0 PNG / 0 .bc；Lite 兼容性检查通过；无头模拟器 FIT 设置页正常显示“轻鸿股票 v1.0.8 (1008)”，无 JS 异常。
+1. 故障与根因
+   - v1.0.8 仍安装失败，安装器提示“转换BC文件失败”；此前 v1.0.8 归因于 distroFilter / app_desc 的结论不正确，已推翻。
+   - 真实根因：Lite Wearable 安装/编译链限制单个页面 JS < 48KB（官方错误码 34：单个 js 页面过大，超过 48kb）。
+     v1.0.6 单页 JS 98,837 B、v1.0.7/v1.0.8 单页 JS 112,081 B，远超 48KB，安装阶段无法完成 BC 转换。
+     v1.0.5 单页结构简单（约 59KB）且可安装，说明问题集中在后续版本塞入同页的 K 线/详细看图功能导致的页面体积膨胀。
 
-以下为 1.0.7 的功能与设计说明（1.0.8 功能与界面完全沿用）。
+2. 修复与重构
+   - 将单页四视图拆分为 FIT 与 GT 圆屏各自独立的 10 个静态页面：
+     FIT（408×480）：pages/index/index、pages/detail/detail、pages/fullchart/fullchart、pages/add/add、pages/settings/settings
+     GT（466×466）：pages/index_r/index_r、pages/detail_r/detail_r、pages/fullchart_r/fullchart_r、pages/add_r/add_r、pages/settings_r/settings_r
+   - 每页使用独立静态 CSS，HML 不再使用 {{g.*}} 几何绑定或动态 class（仅原生 <chart> 保留宽高动态绑定）。
+   - 新增 common/nav.js 路由映射、common/session.js 跨页状态、common/market.js 共享请求；common/layout.js 精简为形态判定与少量绘图数值。
+   - 圆屏入口：启动仍为 pages/index/index，检测到 circle/466×466 后 router.replace 到 pages/index_r/index_r。
+   - 本版仅适配 408×480（FIT 方屏）与 466×466（GT 圆屏）两个分辨率；不再包含 454×454 / 390×390。
+     config.json distroFilter 为 screenShape: [rect, circle]、screenWindow: [408*480, 466*466]。
+   - 页面 JS 体积（构建输出）：index 约 35.4KB、detail 约 45.8KB、fullchart 约 40.3KB、add 约 32.8KB、settings 约 22.1KB；
+     构建日志确认“10/10 页 JS < 48KB，10/10 页 .bc 转换成功，最大页面 45,819 B”。
+   - 其他修复：currentQuote 导出缺失；fullchart 日期标签/周期行/网格缺少静态几何 class；settings 配色卡与声明行缺少 class；
+     所有页面标题恢复 text-align:center；原生分时图恢复 xAxis/yAxis min/max 与 4px 平滑线+白点（满宽显示）；取消订阅按钮文字垂直居中。
 
-一、本版更新（相对 1.0.6）
+3. 安装方式（重要）
+   - 建议先卸载手表上旧版轻鸿股票，再使用自制签名工具对 v1.0.9 的未签名 .app/.hap 签名并安装。
+   - 版本号 1009 高于历史版本；如仍覆盖安装失败，请先卸载旧版。
 
-1. 修复详情页“分时 / 日K / 月K / 年K”文字未在胶囊正中
-   - 原实现胶囊内 text 用普通流式布局，文字在 40px 高胶囊内偏上。
-   - 现改为 <stack class="period-tab"> + 绝对定位 <text class="period-text">：
-     left:0、top:g.tabTextTop、width:g.tabW、height:g.tabTextH、line-height:g.tabLh、text-align:center。
-   - FIT 408×480：胶囊 40 高，行高 30、文本高 30、top 5；GT 466 基准：胶囊 36 高，行高 26、文本高 26、top 5；
-     454 / 390 按 466 基准等比缩放。实测 FIT / GT466 / GT454 / GT390 活跃胶囊文字相对背景中心垂直约 -1~0px。
-   - 周期胶囊改为数据循环 periodTabs 渲染（onPeriodTab(index)），紧凑详情页与详细看图共用同一套。
+4. 验证结果
+   - smoke 测试：272 passed, 0 failed。
+   - 完整构建 tools\build.ps1：通过；hvigor release 26 tasks；原始 HAP 10/10 页 JS < 48KB 且 10/10 页 .bc 转换成功；最终 BIN-only HAP 24 条目 / 0 PNG / 0 .bc；Lite 兼容性扫描通过。
+   - 无头模拟器（-hs 524288，最终 HAP）：
+     FIT 408×480：首页、设置（显示“轻鸿股票 v1.0.9 (1009)”）、添加股票、详情分时/日K/月K/年K、指标第 2/3 页、详细看图日K/月K/年K/分时全部正常；
+     GT 466×466：首页（经 pages/index/index 自动替换到 index_r）、添加股票、设置、详情全周期与三页、详细看图全周期全部正常；
+     全部无 JS 异常 / 无 JS HEAP OOM。
 
-2. 新增 K 线“详细看图模式”
-   - 入口：在详情第 1 页点击图表区域（分时折线、日K/月K/年K 紧凑蜡烛图）即可进入详细看图。
-   - 标题与返回：复用详情页共享导航（显示股票代码 + 左上返回圆钮）；按返回钮或右滑先关闭详细图，回到紧凑详情页，
-     紧凑图与数据恢复原状。
-   - K 线详细图内容：
-     · 更大的蜡烛图：FIT 绘图区 294×200（x=28, y=96）；GT 466 基准 268×158（x=73, y=126），454/390 等比缩放。
-     · 三条横向网格线 + 右侧三档价格刻度（最高 / 中间价 / 最低）；千元以上保留 1 位小数，万元级用 k 缩写。
-     · 两行信息（针对当前窗口最后一根 K 线）：第一行“开 / 高 / 低”，第二行“收 / 量 / 可见根数/总根数”，
-       例如“开 134.90 高 136.45 低 133.89”“收 134.93 量 2.07亿 16/40根”；成交量按亿 / 万缩写，避免跨市场单位歧义。
-     · 区间首尾日期：日K/月K 为 YY-MM-DD，年K 为 YYYY，随翻看窗口实时更新。
-     · 底部四个周期胶囊：详细图内可直接切换分时 / 日K / 月K / 年K；切换后回到该周期的默认档位与最新窗口。
-   - 缩放控件（仅 K 线详细图显示，分时详细图不显示）：
-     · “−” 显示更多根（视图缩小）：日K/月K 档位 6 / 10 / 16 / 20 根，年K 档位 4 / 6 / 8 / 10 年。
-     · “+” 放大（显示更少根、蜡烛更宽）。
-     · 默认档位：日K/月K 目标 16 根，年K 目标 8 年；数据不足目标时自动选能一次显示全部数据的档位
-       （如 5 年年K 全显示 5/5 根，12 根月K 选 16 档显示 12/16 根）；数据超过目标时选不超过目标的最大档。
-     · 到达边界（已是最多或最少可见根数）时对应按钮变灰且点击无效。
-   - 翻看控件：
-     · “<” 向更早数据前移，“>” 向更新数据回移；每次移动半屏（floor(可见根数/2)，至少 1 根）。
-     · 到达最早或最新边界时对应按钮变灰；打开详细图默认定位到最新数据。
-     · 翻看步长与当前缩放档位联动（放大到 10 根时每次移动 5 根）。
-   - 分时详细图：放大的原生折线图（FIT 294×200 / GT466 268×158），底部保留周期胶囊，无价格刻度、OHLC 与缩放控件。
-   - 页面状态与内存：
-     · 进入详细图时清空紧凑图蜡烛数据（kCandles 等），HML 用 if="{{!showChart}}" 整棵卸载 detail-swiper 与三个页码点，
-       详细图与紧凑图共用同一份 512KB Lite JS 堆；关闭后重新构建紧凑图。
-     · 详细图 K 线最多同时绘制 20 根蜡烛（每根影线 + 实体 2 个 DOM 节点）；实测 30 根在 512KB 堆下会 OOM，
-       因此日/月缩放上限为 20 根。
-   - 数据请求：日K/月K 单次请求由 30 根提高到 60 根（紧凑视图仍只显示最近 24 根），以便详细图向前翻看最多 60 根历史；
-     年K 仍请求 240 根月K聚合最近 10 年。前复权为负的历史行仍自动剔除。
-
-3. 屏幕与版本
-   - 继续支持 HUAWEI WATCH FIT 5 Pro（408×480 方屏）与 GT 系列圆屏 466×466 / 454×454 / 390×390；
-     详细图在 466 基准上均留出圆弧安全区：466 下图表 y126~284、信息 y304/324、周期行 y346、控件 y388~424。
-   - 版本升级为 1.0.7（versionCode 1007）；设置页版本行“轻鸿股票 v1.0.7 (1007)”。
-
-二、1.0.6 / 1.0.5 / 1.0.4 已包含的功能（本版保持不变）
+二、主要功能（沿用 v1.0.7 完整功能）
 
 - 应用名称“轻鸿股票”，包名 com.liteharmony.stocks，vendor liteharmony，作者：豚鼠。
 - 三市场自选：美股（NVDA，USD，ET，延迟行情标注）、港股（HK00700，可输 700，HKD，香港时间）、
-  A 股（SH600519 / SZ000001 / SZ300750，可输 6 位数字，CNY，北京时间）；
-  腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
+  A 股（SH600519 / SZ000001 / SZ300750，可输 6 位数字，CNY，北京时间）；腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
 - 详情三页（报价与图表 / 日内数据 / 更多指标）；周期切换 分时 / 日K / 月K / 年K：
   紧凑视图日K/月K 最近 24 根蜡烛（请求 60 根），年K 最多 10 年（240 根月K按自然年聚合）；红涨绿跌 / 绿涨红跌联动；
   K 线响应同时更新报价；月K/年K 不自动轮询，手动点按刷新，失败保留旧数据并提示。
-- GT 圆屏适配：以 466 为基准按 min(宽,高)/466 等比缩放；宽高 1:1 优先判圆屏；
-  首页居中标题、安全栏列表、底部状态行与并排“+ / 设置”圆钮；冷启动等待设备形态确定后再挂载。
-- 首页底部状态行贴底 + 渐隐遮罩 common/shader.png + 黑色底栏 + 悬浮设置按钮；列表尾部留白。
-- 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；
-  版本行、作者行与三行数据来源 / 不构成投资建议声明。
-- 添加股票：input 首帧常驻且无 value 绑定，内建输入法按代码 / 英文缩写 / 中文名搜索，点“搜索”后出结果，
-  点结果行添加；目录 274 条（美股 140 / 港股 60 / A 股 74）。
+- 详细看图模式：点击详情页图表进入；
+  FIT 绘图区 294×200（x=28, y=96），GT 466 基准 268×158（x=73, y=126）；
+  三条横向网格线 + 右侧三档价格刻度；两行信息“开/高/低”“收/量/可见根数/总根数”；区间首尾日期；
+  底部四个周期胶囊；缩放 − +（日/月 6/10/16/20 根，年 4/6/8/10 年，默认 16/8）与翻看 < >（半屏步进、边界置灰）；分时详细图为放大原生折线图。
+- GT 466 圆屏首页：居中标题、安全栏列表、底部状态胶囊与并排“+ / 设置”圆按钮；详情/详细看图/设置/添加均为圆屏静态页面与静态几何。
+- 首页底部状态行贴底 + 渐隐遮罩 common/shader.png + 黑色底栏 + 悬浮设置按钮。
+- 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；版本行“轻鸿股票 v1.0.9 (1009)”、作者行、三行数据来源与风险声明。
+- 添加股票：input 首帧常驻且无 value 绑定，内建输入法按代码 / 英文缩写 / 中文名搜索；目录 274 条（美股 140 / 港股 60 / A 股 74）。
 - 最多 6 只自选，本地 @system.storage 持久化；前台每 15 秒刷新。
 
-三、验证结果
+三、安装包（未签名，需自行签名）
 
-- smoke 测试：343 passed, 0 failed（新增：周期文字居中几何、FIT/466/390 详细图几何与安全区、详细图 HML 结构、
-  zoomLevels / defaultZoomIndex / windowBars / axisPrice / volumeShort、打开详细图卸载紧凑蜡烛、日/月/年/分时详细图、
-  缩放 / 翻看 / 边界禁用颜色、周期切换、返回关闭清理与恢复紧凑图等断言）。
-- 构建：release 构建成功；BIN-only（HAP 15 条目、0 PNG 残留、0 字节码 .bc）；verify-build 通过
-  （Lite JS 兼容性扫描 2 个 JS 文件无正则字面量 / 无 ES6+ 语法；单页 JS 112,081 B < 112KB 上限）。
-- 无头模拟器（SDK Simulator.exe，-hs 524288；最终 v1.0.7 release HAP 解包后仅在临时 staging 注入真实接口样本，不改交付包）：
-  · FIT 408×480：首页、设置（版本 v1.0.7）、添加、紧凑日K/分时/月K/年K；
-    详细日K 默认 16/40 根与缩放 20/40 根；详细月K 放大+前移 10/60 根与缩放 20/60 根；详细年K 5/5 根；
-    详细分时折线图；关闭详细图后正常恢复紧凑日K（紧凑蜡烛与分时/日K/月K/年K 胶囊恢复、详细图控件消失）；
-    港股 HK00700 日K、A 股 SH600519 年K 均正常。
-  · GT 466×466：首页、设置、紧凑日K、详细日K（16/40 根）、详细月K 放大+前移（10/60 根）、详细年K（5/5 根）、关闭详细图恢复正常。
-  · GT 454×454：首页、紧凑日K、详细日K 正常。
-  · GT 390×390：首页、紧凑日K、详细日K、详细年K 正常。
-  · 全部抓帧无 JS 异常 / 无 JS HEAP OOM；圆屏详细图元素均在圆弧安全区内，无溢出、无遮挡。
-- 说明：无头模拟器不驱动 JS 定时器、storage 回调与真实网络，截图中的报价/K线来自工程 tools/fixtures
-  中保存的真实腾讯接口响应样本（通过临时注入展示）；真机安装、点击进入详细图、控件触摸、实时网络 K 线、
-  表冠/滑动切周期与各型号 GT 圆屏实际观感仍需用户自行签名安装后复验。
-
-四、安装包（未签名，需自行签名）
-
-- 桌面：轻鸿股票-v1.0.8-unsigned-final.app
-        轻鸿股票-v1.0.8-unsigned-final.hap
+- 桌面：轻鸿股票-v1.0.9-unsigned-final.app
+        轻鸿股票-v1.0.9-unsigned-final.hap
         应用图标.png（1024×1024，沿用 1.0.5 设计，内容未变）
 - SHA256：
-  app  2A843238D757A3F7F618A17CF3CB596151C717AC5D0A14195A1E617817F5F7F6（39,618 B）
-  hap  5EECD1469AA879C1EBA79C4254AFCF819A3A765D605B772AC45AA8DBAB8D1893（46,319 B）
-- 包结构与此前可实机运行的 1.0.5 及轻鸿浏览器 1.2.0.r 同构（配置/资源索引与 1.0.5 字节尺寸一致）。
-- 安装建议：请先卸载手表上已有旧版轻鸿股票，再签名安装 v1.0.8；不要直接覆盖安装。
+  app  7BB58A28C91B2B6725F59E875E0F37905659C8916CF4E7961004D04E21AF76DD（133,609 B）
+  hap  C400A07BF827DAF2BE121273C45F271B8F9F770541E285CD4A0D6DECFA1C662F（142,088 B）
+- 最终 HAP 为 BIN-only：24 条目 / 0 PNG / 0 .bc（与 v1.0.5 打包方式一致）；hvigor 原始 HAP 已证明 10/10 页 .bc 转换成功。
 
-五、功能与行情口径
+四、功能与行情口径
 
 - 默认自选 NVDA、AAPL、TSLA，最多订阅 6 只（美股/港股/A股可混排）；首页前台每 15 秒刷新，退出停止。
-- 详情三页（报价与图表 / 日内数据 / 更多指标）；报价与图表页可在分时、日K、月K、年K间切换，点击图表进入详细看图。
 - 行情与 K 线数据来自腾讯财经公开接口：
   报价 qt.gtimg.cn；分时 web.ifzq.gtimg.cn/appstock/app/{usMinute|hkMinute|minute}/query；
   K 线 web.ifzq.gtimg.cn/appstock/app/{fqkline|hkfqkline}/get（前复权 qfq；年K由 240 根月K聚合）。
   数据可能有延迟、仅供参考，不构成任何投资建议；接口可能限流、变更或不可用；
   美股返回 delay 标记时显示“延迟行情”；不承诺交易所直连实时行情或 SLA。
 
-六、重新构建与复跑测试
+五、重新构建与复跑测试
 
 工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
 运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
-smoke → hvigor release assembleHap → pack-app → verify-build（含 Lite JS 兼容性检查）。
-产物位于 dist\unsigned\轻鸿股票-v1.0.8-unsigned-final.app 和 .hap。
-- node tools\smoke.js              预期 343 passed, 0 failed
+smoke → hvigor release assembleHap → 原始 HAP <48KB 与 .bc 校验 → pack-app → verify-build（含 Lite JS 兼容性检查）。
+产物位于 dist\unsigned\轻鸿股票-v1.0.9-unsigned-final.app 和 .hap。
+- node tools\smoke.js              预期 272 passed, 0 failed
 - node tools\check-lite-compat.js  预期通过（全部源码 JS 文件）
 
-七、主要目录
+六、主要目录
 
-entry/src/main/js/MainAbility/pages/index  页面、样式与交互（详情周期切换、紧凑/详细看图、圆屏几何绑定）
-entry/src/main/js/MainAbility/common       行情 quote.js、K线 kline.js（含详细图缩放/窗口/刻度工具）、屏幕几何 layout.js、搜索目录 catalog.js、常亮 screen.js、存储 store.js、网络 net.js 等
-tools/fixtures                           美股/港股/A股报价、分时与日/月K真实响应样本
-tools                                    构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
-docs/design-spec.md                      设计与安全区评审规格（含 1.0.7 详细看图与 1.0.6 变更章节）
+entry/src/main/js/MainAbility/pages/index,detail,fullchart,add,settings        FIT 408×480 静态页面（HML/CSS/JS）
+entry/src/main/js/MainAbility/pages/index_r,detail_r,fullchart_r,add_r,settings_r  GT 466×466 静态页面（HML/CSS/JS）
+entry/src/main/js/MainAbility/common   session.js 会话、market.js 行情/K线、nav.js 路由、layout.js 几何、quote.js、kline.js、catalog.js、screen.js、store.js、net.js 等
+tools/fixtures                          美股/港股/A股报价、分时与日/月K真实响应样本
+tools                                   构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
+docs/design-spec.md                     设计与安全区评审规格（含 1.0.9 章节）
+docs/v1.0.9.md                          v1.0.9 安装修复、架构重构与验收记录
 
 应用名称：轻鸿股票
 应用包名：com.liteharmony.stocks

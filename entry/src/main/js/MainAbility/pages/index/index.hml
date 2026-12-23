@@ -1,196 +1,45 @@
-<stack class="root" style="width: {{g.w}}; height: {{g.h}};" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
-    <stack class="stage" if="{{ready}}" style="width: {{g.w}}; height: {{g.h}};">
-    <stack class="view" style="width: {{g.viewW}}; height: {{g.viewH}};" if="{{showHome}}">
-        <text class="home-title" style="left: {{g.homeTitleX}}; top: {{g.homeTitleY}}; width: {{g.homeTitleW}}; height: {{g.homeTitleH}}; font-size: {{g.homeTitleFs}}; line-height: {{g.homeTitleLh}}; text-align: {{g.homeTitleAlign}};">轻鸿股票</text>
-        <list class="stock-list" ref="homeList" id="homeList" rotationvibrate="true" if="{{hasSymbols}}" style="left: {{g.listX}}; top: {{g.listY}}; width: {{g.listW}}; height: {{g.listH}};">
-            <list-item class="stock-item" for="{{(index, item) in rows}}" tid="symbol" style="width: {{g.stockItemW}}; height: {{g.stockItemH}};">
-                <stack class="stock-card" style="width: {{g.stockCardW}}; height: {{g.stockCardH}}; border-radius: {{g.stockCardR}};" onclick="onOpen(index)">
-                    <text class="stock-symbol" style="left: {{g.stockSymbolX}}; top: {{g.stockSymbolY}}; width: {{g.stockSymbolW}}; height: {{g.stockSymbolH}}; font-size: {{g.stockSymbolFs}}; line-height: {{g.stockSymbolLh}};">{{item.symbol}}</text>
-                    <text class="stock-name" style="left: {{g.stockNameX}}; top: {{g.stockNameY}}; width: {{g.stockNameW}}; height: {{g.stockNameH}}; font-size: {{g.stockNameFs}}; line-height: {{g.stockNameLh}};">{{item.name}}</text>
-                    <text class="stock-price" style="left: {{g.stockPriceX}}; top: {{g.stockPriceY}}; width: {{g.stockPriceW}}; height: {{g.stockPriceH}}; font-size: {{g.stockPriceFs}}; line-height: {{g.stockPriceLh}};">{{item.priceText}}</text>
-                    <text class="stock-change" style="left: {{g.stockChangeX}}; top: {{g.stockChangeY}}; width: {{g.stockChangeW}}; height: {{g.stockChangeH}}; font-size: {{g.stockChangeFs}}; line-height: {{g.stockChangeLh}}; color: {{item.changeColor}};">{{item.changeText}}</text>
-                </stack>
-            </list-item>
-            <list-item class="list-tail-item" style="width: {{g.stockItemW}}; height: {{g.listTailH}};">
-                <div class="list-tail" style="width: {{g.stockItemW}}; height: {{g.listTailH}};"></div>
-            </list-item>
-        </list>
-
-        <stack class="empty-home" if="{{showEmpty}}" style="left: {{g.emptyX}}; top: {{g.emptyY}}; width: {{g.emptyW}}; height: {{g.emptyH}};">
-            <text class="empty-title" style="width: {{g.emptyW}}; height: {{g.emptyTitleH}}; font-size: {{g.emptyTitleFs}}; line-height: {{g.emptyTitleLh}};">还没有自选股</text>
-            <text class="empty-sub" style="top: {{g.emptySubY}}; width: {{g.emptyW}}; height: {{g.emptySubH}}; font-size: {{g.emptySubFs}}; line-height: {{g.emptySubLh}};">添加后自动获取报价</text>
-            <div class="primary-button empty-add" style="top: {{g.emptyAddY}}; width: {{g.emptyAddW}}; height: {{g.emptyAddH}}; border-radius: {{g.emptyAddR}};" onclick="onAddView">
-                <text class="primary-text" style="width: {{g.emptyAddW}}; height: {{g.primaryTextLh}}; font-size: {{g.primaryTextFs}}; line-height: {{g.primaryTextLh}};">添加股票</text>
-            </div>
-        </stack>
-
-        <image class="shader" src="/common/shader.png" if="{{hasSymbols}}" style="left: {{g.shaderX}}; top: {{g.shaderY}}; width: {{g.shaderW}}; height: {{g.shaderH}};"></image>
-        <div class="bottom-bar" if="{{hasSymbols}}" style="left: {{g.bottomBarX}}; top: {{g.bottomBarY}}; width: {{g.bottomBarW}}; height: {{g.bottomBarH}};"></div>
-
-        <stack class="status-button" onclick="onRefresh" if="{{hasSymbols}}" style="left: {{g.statusX}}; top: {{g.statusY}}; width: {{g.statusW}}; height: {{g.statusH}}; border-radius: {{g.statusR}};">
-            <text class="status-text" style="width: {{g.statusW}}; height: {{g.statusLh}}; font-size: {{g.statusFs}}; line-height: {{g.statusLh}};">{{statusText}}</text>
-        </stack>
-        <stack class="corner-hot settings-button" onclick="onSettings" if="{{hasSymbols}}" style="left: {{g.settingsBtnX}}; top: {{g.settingsBtnY}}; width: {{g.settingsBtnW}}; height: {{g.settingsBtnH}};">
-            <stack class="corner-disc" style="left: {{g.cornerDiscInset}}; top: {{g.cornerDiscInset}}; width: {{g.cornerDiscSize}}; height: {{g.cornerDiscSize}}; border-radius: {{g.cornerDiscRadius}};">
-                <image class="corner-icon" style="left: {{g.cornerIconInset}}; top: {{g.cornerIconInset}}; width: {{g.cornerIconSize}}; height: {{g.cornerIconSize}};" src="/common/ic_settings.png"></image>
-            </stack>
-        </stack>
-        <stack class="corner-hot home-add" style="left: {{g.homeAddX}}; top: {{g.homeAddY}}; width: {{g.homeAddW}}; height: {{g.homeAddH}};" onclick="onAddView">
-            <stack class="corner-disc" style="left: {{g.cornerDiscInset}}; top: {{g.cornerDiscInset}}; width: {{g.cornerDiscSize}}; height: {{g.cornerDiscSize}}; border-radius: {{g.cornerDiscRadius}};">
-                <image class="corner-icon" style="left: {{g.cornerIconInset}}; top: {{g.cornerIconInset}}; width: {{g.cornerIconSize}}; height: {{g.cornerIconSize}};" src="/common/ic_plus.png"></image>
-            </stack>
-        </stack>
-
-    </stack>
-
-    <stack class="view" style="width: {{g.viewW}}; height: {{g.viewH}};" elif="{{showDetail}}">
-        <swiper class="detail-swiper" if="{{!showChart}}" style="width: {{g.viewW}}; height: {{g.viewH}};" vertical="true" loop="false" duration="180" indicator="false"
-                index="{{detailPage}}" ref="detailSwiper" id="detailSwiper" onchange="onDetailChange">
-            <stack class="detail-page" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                <text class="detail-price" style="left: {{g.detailPriceX}}; top: {{g.detailPriceY}}; width: {{g.detailPriceW}}; height: {{g.detailPriceH}}; font-size: {{g.detailPriceFs}}; line-height: {{g.detailPriceLh}};">{{priceText}}</text>
-                <text class="detail-currency" style="left: {{g.detailCurX}}; top: {{g.detailCurY}}; width: {{g.detailCurW}}; height: {{g.detailCurH}}; font-size: {{g.detailCurFs}}; line-height: {{g.detailCurLh}};">{{currencyText}}</text>
-                <text class="detail-change" style="left: {{g.detailChangeX}}; top: {{g.detailChangeY}}; width: {{g.detailChangeW}}; height: {{g.detailChangeH}}; font-size: {{g.detailChangeFs}}; line-height: {{g.detailChangeLh}}; color: {{changeColor}};">{{changeText}}</text>
-
-                <div class="period-row" style="left: {{g.periodX}}; top: {{g.periodY}}; width: {{g.periodW}}; height: {{g.periodH}};">
-                    <stack class="period-tab" for="{{(index, tab) in periodTabs}}" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{tab.bg}};" onclick="onPeriodTab(index)">
-                        <text class="period-text" style="left: 0px; top: {{g.tabTextTop}}; width: {{g.tabW}}; height: {{g.tabTextH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{tab.fg}};">{{tab.label}}</text>
+<stack class="root">
+    <stack class="stage" if="{{ready}}">
+        <stack class="view">
+            <text class="home-title">轻鸿股票</text>
+            <list class="stock-list" ref="homeList" id="homeList" rotationvibrate="true" if="{{hasSymbols}}">
+                <list-item class="stock-item" for="{{(index, item) in rows}}" tid="symbol">
+                    <stack class="stock-card" onclick="onOpen(index)">
+                        <text class="stock-symbol">{{item.symbol}}</text>
+                        <text class="stock-name">{{item.name}}</text>
+                        <text class="stock-price">{{item.priceText}}</text>
+                        <text class="stock-change" style="color: {{item.changeColor}};">{{item.changeText}}</text>
                     </stack>
+                </list-item>
+                <list-item class="list-tail-item">
+                    <div class="list-tail"></div>
+                </list-item>
+            </list>
+
+            <stack class="empty-home" if="{{showEmpty}}">
+                <text class="empty-title">还没有自选股</text>
+                <text class="empty-sub">添加后自动获取报价</text>
+                <div class="primary-button empty-add" onclick="onAddView">
+                    <text class="primary-text">添加股票</text>
                 </div>
-
-                <stack if="{{detailPage === 0}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                    <stack class="chart-box" onclick="onOpenFullChart" style="left: {{g.chartBoxX}}; top: {{g.chartBoxY}}; width: {{g.chartBoxW}}; height: {{g.chartBoxH}};">
-                        <chart class="line-chart" onclick="onOpenFullChart" style="width: {{g.chartBoxW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
-                        <stack class="k-chart" onclick="onOpenFullChart" style="width: {{g.chartBoxW}}; height: {{g.chartPlotH}};" if="{{showCandleChart}}">
-                            <div class="k-wick" for="{{(index, c) in kCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
-                            <div class="k-body" for="{{(index, c) in kCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
-                        </stack>
-                        <text class="k-date k-date-left" if="{{showCandleChart}}" style="top: {{g.kDateTop}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{kStartText}}</text>
-                        <text class="k-date k-date-right" if="{{showCandleChart}}" style="top: {{g.kDateTop}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{kEndText}}</text>
-                        <text class="chart-message" if="{{showChartMessage}}" style="left: {{g.chartMsgX}}; top: {{g.chartMsgY}}; width: {{g.chartMsgW}}; height: {{g.chartMsgH}}; font-size: {{g.chartMsgFs}}; line-height: {{g.chartMsgLh}};">{{chartMessage}}</text>
-                    </stack>
-                </stack>
-                <text class="quote-source" style="left: {{g.quoteSourceX}}; top: {{g.quoteSourceY}}; width: {{g.quoteSourceW}}; height: {{g.quoteSourceH}}; font-size: {{g.quoteSourceFs}}; line-height: {{g.quoteSourceLh}};">{{sourceText}}</text>
             </stack>
 
-            <stack class="detail-page" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                <stack if="{{detailPage === 1}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                <div class="metric-row" for="{{(index, item) in indicatorRows}}" style="left: {{g.metricRowX}}; top: {{item.top}}; width: {{g.metricRowW}}; height: {{g.metricRowH}};">
-                    <text class="metric-label" style="width: {{g.metricLabelW}}; height: {{g.metricLabelH}}; font-size: {{g.metricLabelFs}}; line-height: {{g.metricLabelLh}};">{{item.label}}</text>
-                    <text class="metric-value" style="width: {{g.metricValueW}}; height: {{g.metricValueH}}; font-size: {{g.metricValueFs}}; line-height: {{g.metricValueLh}};">{{item.value}}</text>
-                </div>
+            <image class="shader" src="/common/shader.png" if="{{hasSymbols}}"></image>
+            <div class="bottom-bar" if="{{hasSymbols}}"></div>
+
+            <stack class="status-button" onclick="onRefresh" if="{{hasSymbols}}">
+                <text class="status-text">{{statusText}}</text>
+            </stack>
+            <stack class="corner-hot settings-button" onclick="onSettings" if="{{hasSymbols}}">
+                <stack class="corner-disc">
+                    <image class="corner-icon" src="/common/ic_settings.png"></image>
                 </stack>
             </stack>
-
-            <stack class="detail-page" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                <stack if="{{detailPage === 2}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                <div class="metric-row" for="{{(index, item) in extraRows}}" style="left: {{g.moreRowX}}; top: {{item.top}}; width: {{g.moreRowW}}; height: {{g.moreRowH}};">
-                    <text class="metric-label" style="width: {{g.metricLabelW}}; height: {{g.metricLabelH}}; font-size: {{g.metricLabelFs}}; line-height: {{g.metricLabelLh}};">{{item.label}}</text>
-                    <text class="metric-value" style="width: {{g.metricValueW}}; height: {{g.metricValueH}}; font-size: {{g.metricValueFs}}; line-height: {{g.metricValueLh}};">{{item.value}}</text>
-                </div>
-                <div class="remove-button" onclick="onRemove" style="left: {{g.removeX}}; top: {{g.removeY}}; width: {{g.removeW}}; height: {{g.removeH}}; border-radius: {{g.removeR}};"><text class="remove-text" style="width: {{g.removeW}}; height: {{g.removeLh}}; font-size: {{g.removeFs}}; line-height: {{g.removeLh}};">{{removeText}}</text></div>
+            <stack class="corner-hot home-add" onclick="onAddView">
+                <stack class="corner-disc">
+                    <image class="corner-icon" src="/common/ic_plus.png"></image>
                 </stack>
             </stack>
-        </swiper>
-
-        <stack class="pager-slot pager-0" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager0X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot0Left}}px; width: {{dot0Width}}px; background-color: {{dot0Color}};"></div></stack>
-        <stack class="pager-slot pager-1" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager1X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot1Left}}px; width: {{dot1Width}}px; background-color: {{dot1Color}};"></div></stack>
-        <stack class="pager-slot pager-2" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager2X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot2Left}}px; width: {{dot2Width}}px; background-color: {{dot2Color}};"></div></stack>
-
-        <!-- 详细看图模式：大尺寸 K 线 + 价格刻度 + OHLC 信息 + 周期/缩放/翻看控件；标题与返回复用下方共享导航 -->
-        <stack class="full-chart" if="{{showChart}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-            <stack class="full-chart-box" style="left: {{g.chartBoxX}}; top: {{g.fullChartY}}; width: {{g.chartBoxW}}; height: {{g.fullChartH}};">
-                <div class="full-grid" style="left: 0px; top: 0px; width: {{g.fullPlotW}}; height: 1px;"></div>
-                <div class="full-grid" style="left: 0px; top: {{g.fullGridMidY}}; width: {{g.fullPlotW}}; height: 1px;"></div>
-                <div class="full-grid" style="left: 0px; top: {{g.fullPlotBottomY}}; width: {{g.fullPlotW}}; height: 1px;"></div>
-                <stack class="full-k-chart" if="{{fullCandleChart}}" style="width: {{g.fullPlotW}}; height: {{g.fullPlotH}};">
-                    <div class="k-wick" for="{{(index, c) in fullCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
-                    <div class="k-body" for="{{(index, c) in fullCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
-                </stack>
-                <chart class="full-line-chart" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{fullMinuteChart}}" style="width: {{g.fullPlotW}}; height: {{g.fullPlotH}};"></chart>
-                <text class="full-axis" for="{{(index, row) in fullAxisRows}}" style="left: {{g.fullAxisX}}; top: {{row.top}}; width: {{g.fullAxisW}}; height: {{g.fullAxisH}}; font-size: {{g.fullAxisFs}}; line-height: {{g.fullAxisLh}};">{{row.text}}</text>
-                <text class="chart-message" if="{{showChartMessage}}" style="left: {{g.chartMsgX}}; top: {{g.chartMsgY}}; width: {{g.chartBoxW}}; height: {{g.chartMsgH}}; font-size: {{g.chartMsgFs}}; line-height: {{g.chartMsgLh}};">{{chartMessage}}</text>
-            </stack>
-
-            <text class="k-date k-date-left" if="{{fullCandleChart}}" style="left: {{g.chartBoxX}}; top: {{g.fullDateY}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{fullStartText}}</text>
-            <text class="k-date k-date-right" if="{{fullCandleChart}}" style="left: {{g.chartBoxX}}; top: {{g.fullDateY}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{fullEndText}}</text>
-
-            <text class="full-info" for="{{(index, row) in fullInfoRows}}" style="left: {{g.chartBoxX}}; top: {{row.top}}; width: {{g.chartBoxW}}; height: {{g.fullInfoH}}; font-size: {{g.fullInfoFs}}; line-height: {{g.fullInfoLh}};">{{row.text}}</text>
-
-            <div class="period-row full-period-row" style="left: {{g.periodX}}; top: {{g.fullPeriodY}}; width: {{g.periodW}}; height: {{g.periodH}};">
-                <stack class="period-tab" for="{{(index, tab) in periodTabs}}" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{tab.bg}};" onclick="onPeriodTab(index)">
-                    <text class="period-text" style="left: 0px; top: {{g.tabTextTop}}; width: {{g.tabW}}; height: {{g.tabTextH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{tab.fg}};">{{tab.label}}</text>
-                </stack>
-            </div>
-
-            <div class="ctrl-row" if="{{fullCandleChart}}" style="left: {{g.ctrlX}}; top: {{g.ctrlY}}; width: {{g.ctrlW}}; height: {{g.ctrlH}};">
-                <stack class="ctrl-btn" for="{{(index, btn) in ctrlButtons}}" style="width: {{g.ctrlBtnW}}; height: {{g.ctrlBtnH}}; border-radius: {{g.ctrlBtnR}};" onclick="onCtrl(index)">
-                    <text class="ctrl-text" style="left: 0px; top: {{g.ctrlBtnTextTop}}; width: {{g.ctrlBtnW}}; height: {{g.ctrlBtnTextH}}; font-size: {{g.ctrlBtnFs}}; line-height: {{g.ctrlBtnLh}}; color: {{btn.color}};">{{btn.label}}</text>
-                </stack>
-            </div>
         </stack>
-
-        <stack class="nav-hot" onclick="onBack" style="left: {{g.navX}}; top: {{g.navY}}; width: {{g.navW}}; height: {{g.navH}};">
-            <stack class="nav-disc" style="left: {{g.navDiscInset}}; top: {{g.navDiscInset}}; width: {{g.navDiscSize}}; height: {{g.navDiscSize}}; border-radius: {{g.navDiscRadius}};"><image class="nav-icon" style="left: {{g.navIconInset}}; top: {{g.navIconInset}}; width: {{g.navIconSize}}; height: {{g.navIconSize}};" src="/common/ic_back.png"></image></stack>
-        </stack>
-        <text class="nav-title" style="left: {{g.navTitleX}}; top: {{g.navTitleY}}; width: {{g.navTitleW}}; height: {{g.navTitleH}}; font-size: {{g.navTitleFs}}; line-height: {{g.navTitleLh}};">{{detailSymbol}}</text>
-    </stack>
-
-    <stack class="view" style="width: {{g.viewW}}; height: {{g.viewH}};" elif="{{showSettings}}">
-        <stack class="nav-hot" onclick="onBack" style="left: {{g.navX}}; top: {{g.navY}}; width: {{g.navW}}; height: {{g.navH}};">
-            <stack class="nav-disc" style="left: {{g.navDiscInset}}; top: {{g.navDiscInset}}; width: {{g.navDiscSize}}; height: {{g.navDiscSize}}; border-radius: {{g.navDiscRadius}};"><image class="nav-icon" style="left: {{g.navIconInset}}; top: {{g.navIconInset}}; width: {{g.navIconSize}}; height: {{g.navIconSize}};" src="/common/ic_back.png"></image></stack>
-        </stack>
-        <text class="nav-title" style="left: {{g.navTitleX}}; top: {{g.navTitleY}}; width: {{g.navTitleW}}; height: {{g.navTitleH}}; font-size: {{g.navTitleFs}}; line-height: {{g.navTitleLh}};">设置</text>
-
-        <stack class="scheme-card scheme-red" style="left: {{g.schemeX}}; top: {{g.schemeRedY}}; width: {{g.schemeW}}; height: {{g.schemeH}}; border-radius: {{g.schemeR}}; background-color: {{redUpBg}}; border-color: {{redUpBorder}};" onclick="onScheme(true)">
-            <text class="scheme-title" style="left: {{g.schemeTitleX}}; top: {{g.schemeTitleY}}; width: {{g.schemeTitleW}}; height: {{g.schemeTitleH}}; font-size: {{g.schemeTitleFs}}; line-height: {{g.schemeTitleLh}};">红涨绿跌</text>
-            <text class="scheme-selected" style="left: {{g.schemeSelectedX}}; top: {{g.schemeSelectedY}}; width: {{g.schemeSelectedW}}; height: {{g.schemeSelectedH}}; font-size: {{g.schemeSelectedFs}}; line-height: {{g.schemeSelectedLh}};">{{redUpMark}}</text>
-            <text class="scheme-up red-text" style="left: {{g.schemeUpX}}; top: {{g.schemeUpY}}; width: {{g.schemeUpW}}; height: {{g.schemeUpH}}; font-size: {{g.schemeUpFs}}; line-height: {{g.schemeUpLh}};">＋ 上涨</text>
-            <text class="scheme-down green-text" style="left: {{g.schemeDownX}}; top: {{g.schemeDownY}}; width: {{g.schemeDownW}}; height: {{g.schemeDownH}}; font-size: {{g.schemeDownFs}}; line-height: {{g.schemeDownLh}};">－ 下跌</text>
-        </stack>
-        <stack class="scheme-card scheme-green" style="left: {{g.schemeX}}; top: {{g.schemeGreenY}}; width: {{g.schemeW}}; height: {{g.schemeH}}; border-radius: {{g.schemeR}}; background-color: {{greenUpBg}}; border-color: {{greenUpBorder}};" onclick="onScheme(false)">
-            <text class="scheme-title" style="left: {{g.schemeTitleX}}; top: {{g.schemeTitleY}}; width: {{g.schemeTitleW}}; height: {{g.schemeTitleH}}; font-size: {{g.schemeTitleFs}}; line-height: {{g.schemeTitleLh}};">绿涨红跌</text>
-            <text class="scheme-selected" style="left: {{g.schemeSelectedX}}; top: {{g.schemeSelectedY}}; width: {{g.schemeSelectedW}}; height: {{g.schemeSelectedH}}; font-size: {{g.schemeSelectedFs}}; line-height: {{g.schemeSelectedLh}};">{{greenUpMark}}</text>
-            <text class="scheme-up green-text" style="left: {{g.schemeUpX}}; top: {{g.schemeUpY}}; width: {{g.schemeUpW}}; height: {{g.schemeUpH}}; font-size: {{g.schemeUpFs}}; line-height: {{g.schemeUpLh}};">＋ 上涨</text>
-            <text class="scheme-down red-text" style="left: {{g.schemeDownX}}; top: {{g.schemeDownY}}; width: {{g.schemeDownW}}; height: {{g.schemeDownH}}; font-size: {{g.schemeDownFs}}; line-height: {{g.schemeDownLh}};">－ 下跌</text>
-        </stack>
-
-        <div class="keep-row" style="left: {{g.keepX}}; top: {{g.keepY}}; width: {{g.keepW}}; height: {{g.keepH}};">
-            <text class="keep-label" style="width: {{g.keepLabelW}}; height: {{g.keepLabelH}}; font-size: {{g.keepLabelFs}}; line-height: {{g.keepLabelLh}};">屏幕常亮</text>
-            <div class="keep-opt" style="width: {{g.keepOptW}}; height: {{g.keepOptH}}; border-radius: {{g.keepOptR}}; margin-left: {{g.keepGap}}; background-color: {{kOnBg}};" onclick="onKeep(true)">
-                <text class="keep-opt-text" style="width: {{g.keepOptW}}; height: {{g.keepOptLh}}; font-size: {{g.keepOptFs}}; line-height: {{g.keepOptLh}}; color: {{kOnFg}};">开</text>
-            </div>
-            <div class="keep-opt" style="width: {{g.keepOptW}}; height: {{g.keepOptH}}; border-radius: {{g.keepOptR}}; margin-left: {{g.keepGap}}; background-color: {{kOffBg}};" onclick="onKeep(false)">
-                <text class="keep-opt-text" style="width: {{g.keepOptW}}; height: {{g.keepOptLh}}; font-size: {{g.keepOptFs}}; line-height: {{g.keepOptLh}}; color: {{kOffFg}};">关</text>
-            </div>
-        </div>
-
-        <text class="version-line" style="left: {{g.versionX}}; top: {{g.versionY}}; width: {{g.versionW}}; height: {{g.versionH}}; font-size: {{g.versionFs}}; line-height: {{g.versionLh}};">{{versionText}}</text>
-        <text class="author-line" style="left: {{g.authorX}}; top: {{g.authorY}}; width: {{g.authorW}}; height: {{g.authorH}}; font-size: {{g.authorFs}}; line-height: {{g.authorLh}};">作者：豚鼠</text>
-        <text class="decl-line decl-1" style="left: {{g.declX}}; top: {{g.decl1Y}}; width: {{g.declW}}; height: {{g.declH}}; font-size: {{g.declFs}}; line-height: {{g.declLh}};">A股、港股、美股数据来自腾讯财经</text>
-        <text class="decl-line decl-2" style="left: {{g.declX}}; top: {{g.decl2Y}}; width: {{g.declW}}; height: {{g.declH}}; font-size: {{g.declFs}}; line-height: {{g.declLh}};">数据可能有延迟，仅供参考</text>
-        <text class="decl-line decl-3" style="left: {{g.declX}}; top: {{g.decl3Y}}; width: {{g.declW}}; height: {{g.declH}}; font-size: {{g.declFs}}; line-height: {{g.declLh}};">不构成任何投资建议</text>
-    </stack>
-
-    <!-- 添加股票：input 首帧常驻（show 隐藏），不绑定 value，避免后创建拿不到输入法及输入时 setData 崩溃 -->
-    <stack class="view" show="{{showAdd}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-        <stack class="nav-hot" onclick="onBack" style="left: {{g.navX}}; top: {{g.navY}}; width: {{g.navW}}; height: {{g.navH}};">
-            <stack class="nav-disc" style="left: {{g.navDiscInset}}; top: {{g.navDiscInset}}; width: {{g.navDiscSize}}; height: {{g.navDiscSize}}; border-radius: {{g.navDiscRadius}};"><image class="nav-icon" style="left: {{g.navIconInset}}; top: {{g.navIconInset}}; width: {{g.navIconSize}}; height: {{g.navIconSize}};" src="/common/ic_back.png"></image></stack>
-        </stack>
-        <text class="nav-title" style="left: {{g.navTitleX}}; top: {{g.navTitleY}}; width: {{g.navTitleW}}; height: {{g.navTitleH}}; font-size: {{g.navTitleFs}}; line-height: {{g.navTitleLh}};">添加股票</text>
-        <input class="add-input" type="text" placeholder="代码或英文缩写" maxlength="16" onchange="onQueryChange" style="left: {{g.addInputX}}; top: {{g.addInputY}}; width: {{g.addInputW}}; height: {{g.addInputH}}; border-radius: {{g.addInputR}}; padding-left: {{g.addInputPadL}}; padding-right: {{g.addInputPadR}}; font-size: {{g.addInputFs}};" />
-        <div class="search-button" onclick="onSearch" style="left: {{g.searchBtnX}}; top: {{g.searchBtnY}}; width: {{g.searchBtnW}}; height: {{g.searchBtnH}}; border-radius: {{g.searchBtnR}};">
-            <text class="search-text" style="width: {{g.searchTextW}}; height: {{g.searchTextH}}; font-size: {{g.searchTextFs}}; line-height: {{g.searchTextLh}};">搜索</text>
-        </div>
-        <text class="add-message" style="left: {{g.addMsgX}}; top: {{g.addMsgY}}; width: {{g.addMsgW}}; height: {{g.addMsgH}}; font-size: {{g.addMsgFs}}; line-height: {{g.addMsgLh}}; color: {{addMessageColor}};">{{addMessage}}</text>
-        <list class="add-list" id="addList" if="{{hasAddResults}}" style="left: {{g.addListX}}; top: {{g.addListY}}; width: {{g.addListW}}; height: {{g.addListH}};">
-            <list-item class="result-item" for="{{(index, item) in addResults}}" tid="symbol" style="width: {{g.resultItemW}}; height: {{g.resultItemH}};">
-                <stack class="result-card" style="width: {{g.resultCardW}}; height: {{g.resultCardH}}; border-radius: {{g.resultCardR}};" onclick="onAddResult(index)">
-                    <text class="result-symbol" style="left: {{g.resultSymbolX}}; top: {{g.resultSymbolY}}; width: {{g.resultSymbolW}}; height: {{g.resultSymbolH}}; font-size: {{g.resultSymbolFs}}; line-height: {{g.resultSymbolLh}};">{{item.symbol}}</text>
-                    <text class="result-name" style="left: {{g.resultNameX}}; top: {{g.resultNameY}}; width: {{g.resultNameW}}; height: {{g.resultNameH}}; font-size: {{g.resultNameFs}}; line-height: {{g.resultNameLh}};">{{item.name}}</text>
-                    <text class="result-badge" style="left: {{g.resultBadgeX}}; top: {{g.resultBadgeY}}; width: {{g.resultBadgeW}}; height: {{g.resultBadgeH}}; font-size: {{g.resultBadgeFs}}; line-height: {{g.resultBadgeLh}}; color: {{item.badgeColor}};">{{item.badge}}</text>
-                </stack>
-            </list-item>
-        </list>
-    </stack>
     </stack>
 </stack>

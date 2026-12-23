@@ -1,0 +1,28 @@
+.root { background-color: #000000; width: 466px; height: 466px; }
+.stage { width: 466px; height: 466px; }
+.view { width: 466px; height: 466px; background-color: #000000; }
+.home-title { color: #FFFFFF; font-weight: bold; left: 0px; top: 34px; width: 466px; height: 46px; font-size: 32px; line-height: 46px; text-align: center; }
+.stock-list { background-color: transparent; left: 63px; top: 94px; width: 340px; height: 214px; }
+.list-tail-item { background-color: transparent; width: 340px; height: 100px; }
+.stock-item { background-color: transparent; width: 340px; height: 100px; }
+.list-tail { background-color: transparent; width: 340px; height: 100px; }
+.stock-card { background-color: #1C1C1E; width: 340px; height: 92px; border-radius: 20px; }
+.stock-symbol { color: #FFFFFF; font-weight: bold; left: 18px; top: 10px; width: 140px; height: 34px; font-size: 25px; line-height: 34px; }
+.stock-name { color: #B3B3B8; left: 18px; top: 48px; width: 132px; height: 24px; font-size: 19px; line-height: 24px; }
+.stock-price { color: #FFFFFF; text-align: right; font-weight: bold; left: 158px; top: 10px; width: 164px; height: 36px; font-size: 28px; line-height: 36px; }
+.stock-change { text-align: right; left: 158px; top: 46px; width: 164px; height: 28px; font-size: 21px; line-height: 28px; }
+.shader { pointer-events: none; left: 0px; top: 276px; width: 466px; height: 32px; }
+.bottom-bar { background-color: #000000; left: 0px; top: 308px; width: 466px; height: 158px; }
+.status-button { background-color: rgba(255, 255, 255, 0.095); left: 113px; top: 314px; width: 240px; height: 36px; border-radius: 18px; }
+.status-text { color: #B3B3B8; text-align: center; width: 240px; height: 24px; font-size: 20px; line-height: 24px; }
+.corner-hot { background-color: transparent; }
+.settings-button { left: 252px; top: 360px; width: 68px; height: 68px; }
+.home-add { left: 146px; top: 360px; width: 68px; height: 68px; }
+.corner-disc { background-color: rgba(255, 255, 255, 0.095); left: 5px; top: 5px; width: 58px; height: 58px; border-radius: 29px; }
+.corner-icon { left: 12px; top: 12px; width: 34px; height: 34px; }
+.empty-home { background-color: transparent; left: 83px; top: 130px; width: 300px; height: 230px; }
+.empty-title { color: #FFFFFF; text-align: center; font-weight: bold; width: 300px; height: 40px; font-size: 30px; line-height: 40px; }
+.empty-sub { color: #B3B3B8; text-align: center; top: 52px; width: 300px; height: 32px; font-size: 23px; line-height: 32px; }
+.primary-button { background-color: #0091FF; text-align: center; }
+.empty-add { top: 130px; width: 260px; height: 68px; border-radius: 34px; }
+.primary-text { color: #FFFFFF; text-align: center; font-weight: bold; width: 260px; height: 32px; font-size: 24px; line-height: 32px; }

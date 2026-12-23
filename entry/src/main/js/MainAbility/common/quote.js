@@ -1,5 +1,3 @@
-import Catalog from './catalog.js';
-
 var ZONE_US = 'ET';
 var ZONE_HK = '香港时间';
 var ZONE_CN = '北京时间';
@@ -205,7 +203,7 @@ function fieldsFor(text, symbol) {
 function fromFields(fields, symbol) {
   var market = marketOf(symbol);
   if (!fields || fields.length < 35) {
-    return { ok: false, symbol: symbol, market: market, name: Catalog.nameOf(symbol) };
+    return { ok: false, symbol: symbol, market: market, name: symbol };
   }
   var price = number(fields[3]);
   var previous = number(fields[4]);
@@ -257,8 +255,8 @@ function fromFields(fields, symbol) {
     symbol: symbol,
     market: market,
     code: fields[2] || symbol,
-    name: Catalog.nameOf(symbol),
-    company: company || Catalog.nameOf(symbol),
+    name: fields[1] || symbol,
+    company: company || fields[1] || symbol,
     price: price,
     previousClose: previous,
     open: number(fields[5]),
@@ -475,8 +473,5 @@ export default {
   amount: amount,
   marketCap: marketCap,
   quoteTime: quoteTime,
-  sourceLine: sourceLine,
-  shortName: function (symbol) {
-    return Catalog.nameOf(symbol);
-  }
+  sourceLine: sourceLine
 };

@@ -1,0 +1,49 @@
+.root { background-color: #000000; width: 466px; height: 466px; }
+.stage { width: 466px; height: 466px; }
+.view { width: 100%; height: 100%; background-color: #000000; }
+.detail-swiper { width: 100%; height: 100%; background-color: #000000; }
+.detail-page { width: 100%; height: 100%; background-color: #000000; }
+.swiper { width: 466px; height: 466px; }
+.page { width: 466px; height: 466px; }
+.detail-price { color: #FFFFFF; font-weight: bold; left: 73px; top: 128px; width: 210px; height: 62px; font-size: 50px; line-height: 62px; }
+.detail-currency { color: #B3B3B8; text-align: right; left: 300px; top: 150px; width: 70px; height: 28px; font-size: 20px; line-height: 28px; }
+.detail-change { font-weight: bold; left: 73px; top: 192px; width: 320px; height: 34px; font-size: 26px; line-height: 34px; }
+.period-row { flex-direction: row; justify-content: space-between; align-items: center; background-color: transparent; left: 73px; top: 230px; width: 320px; height: 36px; }
+.period-tab { background-color: #1C1C1E; width: 77px; height: 36px; border-radius: 18px; }
+.period-text { color: #B3B3B8; text-align: center; left: 0px; top: 5px; width: 77px; height: 26px; font-size: 20px; line-height: 26px; }
+.chart-box { background-color: transparent; left: 73px; top: 270px; width: 320px; height: 102px; }
+.line-chart { background-color: transparent; width: 320px; height: 102px; }
+.k-chart { background-color: transparent; width: 320px; height: 84px; }
+.k-wick { width: 1px; }
+.k-body { border-radius: 1px; }
+.k-date { color: #8C8C8C; top: 84px; width: 320px; height: 18px; font-size: 14px; line-height: 18px; }
+.k-date-left { text-align: left; }
+.k-date-right { text-align: right; }
+.chart-message { color: #B3B3B8; text-align: center; left: 0px; top: 28px; width: 320px; height: 32px; font-size: 22px; line-height: 30px; }
+.quote-source { color: #8C8C8C; text-align: center; left: 73px; top: 386px; width: 320px; height: 26px; font-size: 18px; line-height: 24px; }
+.metric-row { background-color: transparent; left: 73px; width: 320px; height: 44px; }
+.m1 { top: 124px; }
+.m2 { top: 170px; }
+.m3 { top: 216px; }
+.m4 { top: 262px; }
+.m5 { top: 308px; }
+.m6 { top: 354px; }
+.r1 { top: 124px; }
+.r2 { top: 174px; }
+.r3 { top: 224px; }
+.r4 { top: 274px; }
+.metric-label { color: #8C8C8C; width: 116px; height: 30px; font-size: 21px; line-height: 30px; }
+.metric-value { color: #FFFFFF; text-align: right; font-weight: bold; width: 180px; height: 32px; font-size: 23px; line-height: 32px; }
+.remove-button { background-color: #2C2C2E; text-align: center; left: 113px; top: 336px; width: 240px; height: 64px; border-radius: 32px; }
+.remove-text { color: #FF4245; text-align: center; font-weight: bold; width: 240px; height: 64px; font-size: 24px; line-height: 64px; }
+.pager-slot { background-color: transparent; top: 420px; width: 26px; height: 12px; }
+.pager-0 { left: 194px; }
+.pager-1 { left: 220px; }
+.pager-2 { left: 246px; }
+.pager-dot { top: 4px; height: 4px; border-radius: 2px; background-color: #8C8C8C; }
+.nav-hot { background-color: transparent; left: 96px; top: 56px; width: 68px; height: 68px; }
+.nav-disc { background-color: rgba(255, 255, 255, 0.095); left: 5px; top: 5px; width: 58px; height: 58px; border-radius: 29px; }
+.nav-icon { left: 12px; top: 12px; width: 34px; height: 34px; }
+.nav-title { color: #FFFFFF; text-align: center; left: 123px; top: 58px; width: 220px; height: 44px; font-size: 28px; line-height: 44px; }
+
+

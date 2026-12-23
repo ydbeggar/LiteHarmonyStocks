@@ -1,4 +1,4 @@
-# 设计规格：轻鸿股票 1.0.8
+# 设计规格：轻鸿股票 1.0.9
 
 > Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466 / 454×454 / 390×390）。仅深色；1.0.6 起支持圆屏等比缩放，1.0.7 起周期胶囊文字精确居中并支持点击图表进入详细看图模式；1.0.8 为安装兼容性修复，界面与布局不变。旧 §4 中以 1.0.5 为准的部分与 §8/§9/§10/§11 更新章节共同构成现行规格（§11 优先）。
 
@@ -356,10 +356,52 @@
 - 真机待验：点击进入详细图、四个控件的触摸响应、周期胶囊切换、返回关闭、GT 圆屏实际观感与表冠/滑动交互。
 
 
-## 12. v1.0.8 安装兼容性修复（打包元数据）
+## 12. v1.0.8 安装兼容性修复（打包元数据；结论已于 v1.0.9 修正）
+
+> 修正说明：v1.0.8 回退 `distroFilter`/`app_desc` 后用户仍报“转换BC文件失败”。真实根因为单页 JS 超过 Lite Wearable 48KB 上限（官方错误码 34），不是 distroFilter。以下为历史记录。
 
 - 背景：v1.0.5 自制签名包可在 FIT 5 Pro 安装，v1.0.6 / v1.0.7 安装失败。逐项解包对比确认唯一实质打包差异为 `module.distroFilter`（v1.0.5 单值 `rect` / `408*480` → v1.0.6/1.0.7 多值 `rect,circle` / `408*480,466*466,454*454,390*390`）与 `app_desc` 变长；`manifest.json` / 图标 / 权限 / 页面路由未变，签名包的 `config.json` 结构一致且签名内容完整。
 - 处理：v1.0.8（versionCode 1008）将 `distroFilter` 与 `app_desc` 回退为 v1.0.5 同款（单值 `rect` / `408*480`、短描述），配置与资源索引条目尺寸恢复为 v1.0.5 字节长度；保留 v1.0.7 所有功能与 GT 运行时等比缩放布局（`common/layout.js` 不依赖 distroFilter）。
 - 安装注意：DIY 签名工具会将 `app.version.code` 归零并统一 `app.bundleName`，v1.0.6/v1.0.7 亦可能叠加同 ID 覆盖安装问题；升级前建议先卸载手表上的旧版轻鸿股票。若仍需向应用市场分发 GT 圆屏，需按市场规则另行配置多值分发策略。
 - 验证：smoke 343/343；release 构建 BIN-only 15 条目 / 0 PNG / 0 `.bc`；Lite 兼容性扫描通过；无头模拟器 FIT 设置页显示 `轻鸿股票 v1.0.8 (1008)`，无 JS 异常。
 - 产物：HAP 46,319 B SHA256 `5EECD1469AA879C1EBA79C4254AFCF819A3A765D605B772AC45AA8DBAB8D1893`；APP 39,618 B SHA256 `2A843238D757A3F7F618A17CF3CB596151C717AC5D0A14195A1E617817F5F7F6`。
+
+## 13. v1.0.9 变更（安装“转换BC文件失败”修复 + 10 页静态化 + 仅 408×480 / 466×466）
+
+### 13.1 根因与约束
+
+- 安装器报错“转换BC文件失败”对应 Lite Wearable 官方错误码 34：单个页面 JS 超过 48KB。v1.0.6 单页 JS 98,837 B、v1.0.7/v1.0.8 112,081 B，均远超上限；第一轮 5 页拆分后 index 48,500 / detail 69,920 / fullchart 62,791 B 仍超限，只有 settings 生成 `.bc`。
+- Lite HML 不允许 class 数据绑定（`class selector does not support data binding`），因此最终放弃运行时几何映射，改为 FIT 与 ROUND 各一套静态页面目录和独立 CSS。
+- 仅适配 **408×480（FIT 方屏）** 与 **466×466（GT 圆屏）**；`config.json` distroFilter 为 `screenShape:["rect","circle"]`、`screenWindow:["408*480","466*466"]`，不再含 454/390。
+
+### 13.2 页面与路由
+
+| 页面 | FIT 408×480 | GT 466×466 |
+|---|---|---|
+| 首页 | `pages/index/index` | `pages/index_r/index_r` |
+| 详情 | `pages/detail/detail` | `pages/detail_r/detail_r` |
+| 详细看图 | `pages/fullchart/fullchart` | `pages/fullchart_r/fullchart_r` |
+| 添加股票 | `pages/add/add` | `pages/add_r/add_r` |
+| 设置 | `pages/settings/settings` | `pages/settings_r/settings_r` |
+
+- 启动入口 `pages/index/index`；首页 `Layout.init` 检测圆屏后 `Nav.go(Nav.HOME)` 用 `router.replace` 到 `index_r`；`index_r.js` 已删除重定向分支避免自重定向/OOM。
+- `common/nav.js` 维护页面映射；`common/session.js` 保存跨页状态；`common/market.js` 导出 `fetchKline/fetchMinute/currentQuote`；`common/layout.js` 只保留形态判定与绘图数值：
+  - FIT：`round:false, shape:'rect', w:408, h:480, chartW:352, chartH:88, chartBoxH:106, fullW:294, fullH:200`
+  - ROUND：`round:true, shape:'circle', w:466, h:466, chartW:320, chartH:84, chartBoxH:102, fullW:268, fullH:158`
+- 每页静态 CSS 直接写 px 几何；行位置用 `style="top: {{item.top}};"`（JS 输出 px 字符串）；仅原生 `<chart>` 保留 `style="width: {{g.chartW}}; height: {{g.chartBoxH}};"` / `g.fullW/g.fullH`。
+
+### 13.3 关键回归修复
+
+- `fullchart` HML 日期标签补 `.full-date`、周期行补 `.full-period`；网格线静态 top（FIT 0/100/199px，ROUND 0/79/157px）。
+- `settings` HML 配色卡补 `.scheme-red/.scheme-green`、声明补 `.decl-1/.decl-2/.decl-3`。
+- 所有页面 `.nav-title` 恢复 `text-align: center` 并移除误加的 `font-weight: bold`，避免标题与返回圆钮重叠。
+- 原生 `<chart type="line">` 恢复 `xAxis {min:0,max:31}`、`yAxis {min:0,max:100}`、4px 平滑线 + 白色 headPoint；FIT 352×106 / ROUND 320×102、详细图 294×200 / 268×158 满宽显示。
+- `.remove-text` 整高行高（FIT 84px / ROUND 64px）使取消订阅文字居中。
+
+### 13.4 验证与产物
+
+- smoke **272 passed, 0 failed**；`tools/build.ps1` 新增原始 HAP 校验：10 页 JS 必须 `<48KB` 且每页存在同名 `.bc`，否则构建失败。
+- 完整构建日志：`10/10 页 JS < 48KB，10/10 页 .bc 转换成功，最大页面 45,819 B`；最终 HAP 24 条目 / 0 PNG / 0 `.bc`；Lite 兼容性检查 11 个 JS 文件通过。
+- 无头模拟器（-hs 524288）最终 HAP：FIT 首页/详情全周期/指标第 2、3 页/详细看图全周期/添加/设置正常；GT 466 首页（自动替换到 index_r）/详情全周期/指标三页/详细看图全周期/添加/设置正常；无 JS 异常 / OOM。
+- 产物：HAP 142,088 B SHA256 `C400A07BF827DAF2BE121273C45F271B8F9F770541E285CD4A0D6DECFA1C662F`；APP 133,609 B SHA256 `7BB58A28C91B2B6725F59E875E0F37905659C8916CF4E7961004D04E21AF76DD`。
+- 详细记录见 `docs/v1.0.9.md`。
