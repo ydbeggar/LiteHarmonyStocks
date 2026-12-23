@@ -62,8 +62,8 @@
   height: 376px;
 }
 
-.stock-item { width: 376px; height: 112px; }
-/* 尾部留白：让末条卡片可滚到遮罩与底栏上方，保证完整可读可点按 */
+/* 列表项宽高统一由 HML 内联的 g.stockItemW/H 按屏幕给出（FIT 376×112，圆屏按 466 基准缩放），
+   这里不再写死高度，否则 Lite 的 list-item 会沿用 112px 行高，圆屏卡片间距被拉大。 */
 .list-tail-item { width: 376px; height: 140px; }
 .list-tail { width: 376px; height: 140px; }
 
@@ -336,3 +336,43 @@
 .result-symbol { left: 16px; top: 20px; width: 132px; height: 36px; font-size: 24px; line-height: 36px; color: #FFFFFF; }
 .result-name { left: 150px; top: 22px; width: 114px; height: 32px; font-size: 21px; line-height: 32px; color: #8C8C8C; }
 .result-badge { left: 268px; top: 22px; width: 70px; height: 32px; font-size: 22px; line-height: 32px; text-align: right; }
+
+/* ---- v1.0.6：详情周期切换 + K 线蜡烛 ---- */
+.period-row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.period-tab {
+  justify-content: center;
+  align-items: center;
+}
+.period-text {
+  text-align: center;
+  color: #8C8C8C;
+}
+/* K 线容器与蜡烛由页面按 high/low/open/close 计算像素并内联定位 */
+.k-chart {
+  left: 0px;
+  top: 0px;
+}
+.k-wick {
+  left: 0px;
+  top: 0px;
+  border-radius: 1px;
+}
+.k-body {
+  left: 0px;
+  top: 0px;
+  border-radius: 1px;
+}
+.k-date {
+  left: 0px;
+  color: #8C8C8C;
+}
+.k-date-left {
+  text-align: left;
+}
+.k-date-right {
+  text-align: right;
+}

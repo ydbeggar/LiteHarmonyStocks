@@ -5,16 +5,23 @@ import Catalog from '../../common/catalog.js';
 import Crown from '../../common/crown.js';
 import Gesture from '../../common/gesture.js';
 import Screen from '../../common/screen.js';
+import Kline from '../../common/kline.js';
+import Layout from '../../common/layout.js';
 
 var RED = '#FF4245';
 var GREEN = '#30D158';
 var GREY = '#BFBFBF';
 var REFRESH_MS = 15000;
-var VERSION_TEXT = '轻鸿股票 v1.0.5 (1005)';
+var VERSION_TEXT = '轻鸿股票 v1.0.6 (1006)';
 var KEEP_ON_BG = '#0091FF';
 var KEEP_OFF_BG = '#1C1C1E';
 var KEEP_ON_FG = '#FFFFFF';
 var KEEP_OFF_FG = '#8C8C8C';
+var PERIOD_ACTIVE_BG = '#0091FF';
+var PERIOD_IDLE_BG = '#141416';
+var PERIOD_ACTIVE_FG = '#FFFFFF';
+var PERIOD_IDLE_FG = '#8C8C8C';
+var PERIOD_LABELS = { minute: '分时', day: '日K', month: '月K', year: '年K' };
 
 function validNumber(value) {
   return typeof value === 'number' && isFinite(value);
@@ -85,9 +92,21 @@ export default {
     yearLowText: '—',
     marketCapText: '—',
     peText: '—',
+    indicatorRows: [],
+    extraRows: [],
     hasChart: false,
+    showCandleChart: false,
+    kCandles: [],
+    kStartText: '',
+    kEndText: '',
+    period: 'day',
+    pMinuteBg: PERIOD_IDLE_BG, pMinuteFg: PERIOD_IDLE_FG,
+    pDayBg: PERIOD_ACTIVE_BG, pDayFg: PERIOD_ACTIVE_FG,
+    pMonthBg: PERIOD_IDLE_BG, pMonthFg: PERIOD_IDLE_FG,
+    pYearBg: PERIOD_IDLE_BG, pYearFg: PERIOD_IDLE_FG,
     showChartMessage: true,
-    chartMessage: '正在加载分时…',
+    chartMessage: '正在加载日K…',
+    g: Layout.styles(Layout.geometry(null)),
     chartOptions: {
       xAxis: { min: 0, max: 31, display: false },
       yAxis: { min: 0, max: 100, display: false },
@@ -101,6 +120,7 @@ export default {
     },
     chartSets: [{ strokeColor: GREY, fillColor: GREY, gradient: false, data: Quote.makeChart([], 32).data }],
     detailPage: 0,
+    ready: false,
     dot0Width: 18, dot1Width: 8, dot2Width: 8,
     dot0Left: 4, dot1Left: 9, dot2Left: 9,
     dot0Color: '#FFFFFF', dot1Color: '#8C8C8C', dot2Color: '#8C8C8C',
@@ -123,6 +143,7 @@ export default {
     var that = this;
     this._quotes = {};
     this._charts = {};
+    this._klines = {};
     this._missing = {};
     this._active = false;
     this._initialized = false;
@@ -132,6 +153,20 @@ export default {
     // 会触发输入法内存尖峰导致崩溃；搜索只在点按“搜索”或结果行时更新数据。
     this._query = '';
     this._results = [];
+    // 只保留一份预拼好的样式字符串对象 g；蜡烛图所需的数值宽高从 g 解析，
+    // 不再额外常驻 180 个数值字段的 _geo（降低 512KB Lite JS 堆占用）。
+    this.g = Layout.styles(Layout.geometry(null));
+    this.applyPeriodUI('day');
+    // 先用方屏几何渲染首屏；设备形态判定完成后（≤600ms）一次性切换 FIT / GT 圆屏几何。
+    Layout.init(function (profile) {
+      that.g = Layout.styles(Layout.geometry(profile));
+      if (that.view === 'detail' && that.selected) {
+        that.updateDetail(that.selected);
+      }
+      /* 首次拿到设备形态后再挂载界面：list 的行高只在创建时测量一次，
+         若先用 FIT 几何建列表再切圆屏，行距会残留 112px，故等几何确定后一次性渲染。 */
+      that.ready = true;
+    });
     this.applyKeepUI();
     // 先用默认自选渲染首屏，避免 storage 回调较慢或模拟器不回调时列表空白；
     // Store.load 返回后会用本地保存的自选与配色覆盖。
@@ -250,6 +285,10 @@ export default {
     if (this.view === 'home') {
       this.refreshHome();
     } else if (this.view === 'detail') {
+      // 月K / 年K 载荷较大，不做 15 秒轮询；点按当前周期或切换周期时手动刷新。
+      if (this.period === 'month' || this.period === 'year') {
+        return;
+      }
       this.refreshDetail();
     }
   },
@@ -305,13 +344,48 @@ export default {
       return;
     }
     this.selected = symbol;
+    this.period = 'day';
+    this.applyPeriodUI('day');
     this.setView('detail');
     this.updateDetail(symbol);
     this.refreshDetail();
   },
 
+  applyPeriodUI(period) {
+    var active = period;
+    if (active !== 'minute' && active !== 'day' && active !== 'month' && active !== 'year') {
+      active = 'day';
+    }
+    this.period = active;
+    this.pMinuteBg = active === 'minute' ? PERIOD_ACTIVE_BG : PERIOD_IDLE_BG;
+    this.pMinuteFg = active === 'minute' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
+    this.pDayBg = active === 'day' ? PERIOD_ACTIVE_BG : PERIOD_IDLE_BG;
+    this.pDayFg = active === 'day' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
+    this.pMonthBg = active === 'month' ? PERIOD_ACTIVE_BG : PERIOD_IDLE_BG;
+    this.pMonthFg = active === 'month' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
+    this.pYearBg = active === 'year' ? PERIOD_ACTIVE_BG : PERIOD_IDLE_BG;
+    this.pYearFg = active === 'year' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
+  },
+
+  onPeriod(period) {
+    if (period !== 'minute' && period !== 'day' && period !== 'month' && period !== 'year') {
+      return;
+    }
+    if (this.period === period && this.view === 'detail') {
+      if (!Net.isBusy()) {
+        this.refreshDetail();
+      }
+      return;
+    }
+    this.applyPeriodUI(period);
+    Net.cancel();
+    if (this.view === 'detail' && this.selected) {
+      this.updateDetail(this.selected);
+      this.refreshDetail();
+    }
+  },
+
   refreshDetail() {
-    var that = this;
     var symbol = this.selected;
     if (!symbol || Net.isBusy()) {
       return;
@@ -321,9 +395,18 @@ export default {
     } else {
       this.sourceText = '正在获取行情…';
     }
+    if (this.period === 'minute') {
+      this.requestMinute(symbol);
+      return;
+    }
+    this.requestKline(symbol, this.period, true);
+  },
+
+  requestMinute(symbol) {
+    var that = this;
     Net.request(Quote.minuteUrl(symbol), {
       onSuccess: function (text) {
-        if (that.view !== 'detail' || that.selected !== symbol) {
+        if (that.view !== 'detail' || that.selected !== symbol || that.period !== 'minute') {
           return;
         }
         var result = Quote.parseMinute(text, symbol);
@@ -340,11 +423,87 @@ export default {
         that.rebuildRows();
       },
       onFail: function () {
-        if (that.view === 'detail' && that.selected === symbol) {
+        if (that.view === 'detail' && that.selected === symbol && that.period === 'minute') {
           that.detailFailed();
         }
       }
     });
+  },
+
+  requestKline(symbol, period, allowAlt) {
+    var that = this;
+    var quote = this._quotes[symbol];
+    var quoteCode = quote && quote.ok && quote.code ? quote.code : '';
+    var spec = Kline.request(symbol, period, quoteCode);
+    var timeout = (period === 'month' || period === 'year') ? 25000 : 15000;
+    Net.request(spec.url, {
+      onSuccess: function (text) {
+        if (that.view !== 'detail' || that.selected !== symbol || that.period !== period) {
+          return;
+        }
+        var result = Kline.parse(text, symbol, period, quoteCode);
+        if ((!result || !result.bars.length) && allowAlt && spec.altUrl) {
+          that.requestKlineUrl(symbol, period, spec.altUrl);
+          return;
+        }
+        that.handleKline(symbol, period, result);
+      },
+      onFail: function () {
+        if (that.view !== 'detail' || that.selected !== symbol || that.period !== period) {
+          return;
+        }
+        if (allowAlt && spec.altUrl) {
+          that.requestKlineUrl(symbol, period, spec.altUrl);
+        } else {
+          that.detailFailed();
+        }
+      }
+    }, timeout);
+  },
+
+  requestKlineUrl(symbol, period, url) {
+    var that = this;
+    var timeout = (period === 'month' || period === 'year') ? 25000 : 15000;
+    Net.request(url, {
+      onSuccess: function (text) {
+        if (that.view !== 'detail' || that.selected !== symbol || that.period !== period) {
+          return;
+        }
+        var result = Kline.parse(text, symbol, period, '');
+        that.handleKline(symbol, period, result);
+      },
+      onFail: function () {
+        if (that.view === 'detail' && that.selected === symbol && that.period === period) {
+          that.detailFailed();
+        }
+      }
+    }, timeout);
+  },
+
+  handleKline(symbol, period, result) {
+    if (!result) {
+      this.detailFailed();
+      return;
+    }
+    var hasBars = result.bars.length > 0;
+    if (result.quote && result.quote.ok) {
+      this._quotes[symbol] = result.quote;
+      delete this._missing[symbol];
+    }
+    if (hasBars) {
+      if (!this._klines) {
+        this._klines = {};
+      }
+      if (!this._klines[symbol]) {
+        this._klines[symbol] = {};
+      }
+      this._klines[symbol][period] = { bars: result.bars };
+    } else if (!result.quote || !result.quote.ok) {
+      this.detailFailed();
+      return;
+    }
+    this.updateDetail(symbol);
+    this.rebuildRows();
   },
 
   detailFailed() {
@@ -354,14 +513,44 @@ export default {
     } else {
       this.sourceText = '连接失败 · 自动重试';
     }
-    if (!this._charts[this.selected]) {
-      this.chartMessage = '分时获取失败 · 自动重试';
+    var hasData = false;
+    if (this.period === 'minute') {
+      hasData = !!(this._charts && this._charts[this.selected]);
+    } else {
+      var cache = this._klines && this._klines[this.selected] && this._klines[this.selected][this.period];
+      hasData = !!(cache && cache.bars && cache.bars.length);
     }
+    if (!hasData) {
+      var label = PERIOD_LABELS[this.period] || '分时';
+      this.showChartMessage = true;
+      this.chartMessage = label + '获取失败 · 自动重试';
+    }
+  },
+
+  /**
+   * 把“日内数据”“更多指标”两页的多行指标合并成循环渲染的数据源，
+   * 减少 HML 中重复的几何绑定（Lite JS 堆只有 512KB，需给蜡烛图留空间）。
+   */
+  syncIndicatorRows() {
+    var g = this.g || {};
+    this.indicatorRows = [
+      { label: '开盘', value: this.openText || '—', top: g.m1Y || '120px' },
+      { label: '昨收', value: this.previousText || '—', top: g.m2Y || '172px' },
+      { label: '日内最高', value: this.dayHighText || '—', top: g.m3Y || '224px' },
+      { label: '日内最低', value: this.dayLowText || '—', top: g.m4Y || '276px' },
+      { label: '成交量', value: this.volumeText || '—', top: g.m5Y || '328px' },
+      { label: '成交额', value: this.amountText || '—', top: g.m6Y || '380px' }
+    ];
+    this.extraRows = [
+      { label: '52 周最高', value: this.yearHighText || '—', top: g.more1Y || '120px' },
+      { label: '52 周最低', value: this.yearLowText || '—', top: g.more2Y || '176px' },
+      { label: '总市值', value: this.marketCapText || '—', top: g.more3Y || '232px' },
+      { label: '市盈率', value: this.peText || '—', top: g.more4Y || '288px' }
+    ];
   },
 
   updateDetail(symbol) {
     var quote = this._quotes[symbol];
-    var chart = this._charts[symbol];
     this.detailSymbol = symbol;
     if (!quote || !quote.ok) {
       this.priceText = '—';
@@ -396,13 +585,37 @@ export default {
       this.peText = validNumber(quote.pe) ? quote.pe.toFixed(2) : '—';
       this.sourceText = Quote.sourceLine(quote);
     }
-    this.hasChart = !!(chart && chart.data.length);
-    this.showChartMessage = !this.hasChart;
-    this.chartMessage = this.hasChart ? '' : '正在加载分时…';
-    if (this.hasChart) {
-      var color = quote && quote.ok ? changeColor(quote.change, this.redUp) : GREY;
-      this.chartSets = [{ strokeColor: color, fillColor: color, gradient: false, data: chart.data }];
+    this.syncIndicatorRows();
+    if (this.period === 'minute') {
+      var chart = this._charts && this._charts[symbol];
+      this.hasChart = !!(chart && chart.data.length);
+      this.showCandleChart = false;
+      this.kCandles = [];
+      this.kStartText = '';
+      this.kEndText = '';
+      this.showChartMessage = !this.hasChart;
+      this.chartMessage = this.hasChart ? '' : '正在加载分时…';
+      if (this.hasChart) {
+        var color = quote && quote.ok ? changeColor(quote.change, this.redUp) : GREY;
+        this.chartSets = [{ strokeColor: color, fillColor: color, gradient: false, data: chart.data }];
+      }
+      return;
     }
+    this.hasChart = false;
+    var period = this.period;
+    var cache = this._klines && this._klines[symbol] && this._klines[symbol][period];
+    var bars = cache && cache.bars ? cache.bars : [];
+    var spec = Kline.periodSpec(period);
+    var chartW = this._geo && this._geo.chartBoxW ? this._geo.chartBoxW : parseInt(this.g && this.g.chartBoxW, 10);
+    var chartH = this._geo && this._geo.chartPlotH ? this._geo.chartPlotH : parseInt(this.g && this.g.chartPlotH, 10);
+    var built = Kline.buildCandles(bars, chartW || 352, chartH || 88, this.redUp, spec.maxBars);
+    this.showCandleChart = built.candles.length > 0;
+    this.kCandles = built.candles;
+    this.kStartText = this.showCandleChart ? Kline.dateLabel(period, built.firstDate) : '';
+    this.kEndText = this.showCandleChart ? Kline.dateLabel(period, built.lastDate) : '';
+    this.showChartMessage = !this.showCandleChart;
+    var label = PERIOD_LABELS[period] || '日K';
+    this.chartMessage = this.showCandleChart ? '' : '正在加载' + label + '…';
   },
 
   onDetailChange(event) {
@@ -597,6 +810,9 @@ export default {
     this.symbols = next;
     delete this._quotes[removed];
     delete this._charts[removed];
+    if (this._klines) {
+      delete this._klines[removed];
+    }
     delete this._missing[removed];
     this.removeText = '取消订阅';
     Store.saveSymbols(next, function (ok) {

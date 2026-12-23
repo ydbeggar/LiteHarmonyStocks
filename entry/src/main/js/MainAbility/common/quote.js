@@ -466,6 +466,7 @@ export default {
   minuteUrl: minuteUrl,
   parseQuotes: parseQuotes,
   parseMinute: parseMinute,
+  fromFields: fromFields,
   makeChart: makeChart,
   price: price,
   signed: signed,

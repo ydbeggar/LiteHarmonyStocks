@@ -15,6 +15,7 @@
 # ===== 本机签名/凭据（不要提交到 Git） =====
 /build-profile.json5
 /build-profile.json5.bak
+/.sign/
 *.p12
 *.p7b
 *.cer

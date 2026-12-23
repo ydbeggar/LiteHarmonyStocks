@@ -5,10 +5,11 @@ var busy = false;
 var currentTimer = 0;
 var TIMEOUT_MS = 12000;
 
-function request(url, callbacks) {
+function request(url, callbacks, timeoutMs) {
   var cb = callbacks || {};
   var done = false;
   var timer = 0;
+  var limit = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : TIMEOUT_MS;
   sequence += 1;
   var own = sequence;
   busy = true;
@@ -40,7 +41,7 @@ function request(url, callbacks) {
   }
   timer = setTimeout(function () {
     finish(false, 'timeout');
-  }, TIMEOUT_MS);
+  }, limit);
   currentTimer = timer;
 
   try {

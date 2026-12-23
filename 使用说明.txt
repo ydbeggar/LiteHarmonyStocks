@@ -1,99 +1,113 @@
-轻鸿股票 1.0.5 · 正式更名“轻鸿股票”、包名改为 com.liteharmony.stocks、新增作者信息
+轻鸿股票 1.0.6 · 详情页加入分时/日K/月K/年K切换与蜡烛图，适配 GT 系列圆屏手表
 
-一、本版更新（相对 1.0.4）
+一、本版更新（相对 1.0.5）
 
-1. 应用正式更名为“轻鸿股票”
-   - 桌面/系统里显示的应用名称（launcher label）改为“轻鸿股票”；
-   - 首页标题改为“轻鸿股票”；
-   - 设置页版本行改为“轻鸿股票 v1.0.5 (1005)”；
-   - 应用描述更新为“美股、港股、A股自选股与日内行情”，权限说明改为“获取美股、港股、A股行情”。
-2. 包名（bundleName）修改
-   - 包名：com.liteharmony.stocks（按要求把 liteharmony 作为包名前缀；工程目录名仍为 WristStocks，仅内部使用）；
-   - vendor（开发者标识）：liteharmony。
-   - 注意：包名已变更，手表上旧的“腕上行情”属于另一个应用，可卸载旧版后再安装；
-     由于包名不同，不会覆盖旧版数据（自选股、配色、常亮设置需重新设置）。
-3. 设置页新增作者信息
-   - 版本行下方新增一行：作者：豚鼠。
-   - 设置页整体位置微调（仍完整显示在安全区内）：常亮行 y=276、版本行 y=336、作者行 y=360、
-     三行数据来源声明 y=386/406/426（21 px，底边约 448 < 456 安全底线）。
-4. 版本升级为 1.0.5（versionCode 1005），避免与旧包同号。
-5. 新增发布用应用图标与应用图标生成脚本
-   - 桌面“应用图标.png”：1024×1024 RGBA，透明四角圆形蓝底 + 白色上升折线 + 底部白线，
-     与手表 launcher 图标（AppScope/res/media/app_icon.png 等 92×92）为同一设计；
-   - tools/gen_release_icon.py 可重新生成。
+1. 详情页新增 分时 / 日K / 月K / 年K 四个周期切换
+   - 报价下方新增一排四个周期胶囊（分时、日K、月K、年K），点按即可切换，选中项蓝色高亮。
+   - 分时：保留原有原生折线图（32 点抽稀并保留真实极值）。
+   - 日K / 月K / 年K：使用原生 view 绘制蜡烛图（影线 + 实体），红涨绿跌 / 绿涨红跌跟随设置实时变色。
+   - 日K / 月K 每屏显示最近 24 根（请求 30 根），年K 显示最近 10 年（请求 240 根月K后按自然年聚合：
+     首日开盘 / 全年最高 / 全年最低 / 年末收盘 / 成交量合计）。
+   - 图表下方显示区间首尾日期：日K/月K 如“26-11-18 / 26-12-22”，年K 如“2017 / 2026”。
+   - K 线数据来自腾讯财经前复权（qfq）接口：A 股/美股走 fqkline/get，港股走 hkfqkline/get；
+     美股代码带交易所后缀（取实时报价中的 NVDA.OQ 等，缺失时 .OQ → .N 回退）。
+   - K 线响应同时更新详情页报价；月K/年K 不做 15 秒自动轮询（避免流量与 Lite 内存压力），
+     点按当前周期或重新切换周期可手动刷新。
+   - 获取失败时保留已有报价与旧K线，图表区给出中文提示（如“月K获取失败 · 自动重试”）。
+   - 前复权为负的历史价格行自动剔除，避免早年负价压扁坐标轴。
 
-二、1.0.4 已包含的功能（本版保持不变）
+2. 新增 HUAWEI WATCH GT 系列圆屏适配（按屏等比缩放）
+   - 设备形态由 @system.device.getInfo 判定：宽高相等（±2px）优先判为圆屏，即使接口 screenShape 返回 rect；
+     screenShape=circle 或型号含 GT 也判为圆屏；FIT / 408×480 保持原方屏布局。
+   - 以 466×466 为圆屏基准几何，按 min(宽, 高)/466 等比缩放：支持 466×466、454×454、390×390
+     （GT 6 / GT 5 / GT 4 / GT 2 系列等常见圆屏；未知圆屏尺寸按 466 处理）。
+   - distroFilter 同步加入 408*480、466*466、454*454、390*390 与 rect / circle。
+   - 圆屏布局：标题居中；自选列表收窄为居中安全栏（466 下 340px 宽）；底部“点按刷新 · 15 秒自动”
+     居中，下方并排“+ 添加”与“设置”两个圆形按钮；底部渐隐遮罩缩至底栏上方。
+   - 详情页价格、涨跌、四个周期胶囊、蜡烛图、指标页、取消订阅按钮、页码点；设置页两张配色卡、
+     常亮开关、版本/作者/声明；添加页输入框、搜索按钮、推荐结果均按圆屏安全弦长缩放。
+   - 冷启动先等待设备形态（最多 600ms，超时按 FIT 兜底），拿到后再挂载主界面，保证列表行高按实际屏幕创建；
+     若 getInfo 晚到且与兜底不同，会再次通知并切换到正确布局。
 
-1. 首页底部布局：状态行“点按刷新 · 15 秒自动”贴底（y 402–462）；底部黑色底栏
-   （y 396–480）+ 渐隐遮罩 common/shader.png（408×48 alpha 贴图）；列表尾部留白 140 px；
-   设置按钮浮于底栏右侧。
-2. 设置页：红涨绿跌/绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，
-   默认开启，保存于 @system.storage 键 ws_keep_on）；版本号；数据来源声明三行。
-3. 添加股票：修复点输入框/点推荐项崩溃；input 首帧常驻且无 value 绑定，改用内建输入法按
-   股票代码或英文缩写（或中文名）搜索，点“搜索”后列出结果，点结果行添加。
-4. 三市场行情：美股（NVDA）、港股（HK00700，可输 700）、A 股（SH600519 / SZ000001 / SZ300750，
-   可输 6 位数字），腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
+3. Lite 内存与稳定性优化（512KB JS 堆上限）
+   - 目录 catalog.js 由 274 个常驻对象改为单条紧凑字符串按需解析，降低常驻堆占用。
+   - 详情页“日内数据”6 行、“更多指标”4 行改为数据循环渲染，减少 HML 重复绑定。
+   - 详情三页按当前 detailPage 条件挂载：看 K 线时第 2/3 页指标行不挂载，看指标页时蜡烛 DOM 卸载。
+   - 页面不再常驻 180 个数值字段的 _geo，统一用预拼好的 px 字符串 g；蜡烛绘制宽高从 g 解析。
+   - 修复周期行使用 stack 不按 flex 排布导致四个周期胶囊重叠：周期行改为 div。
+   - 移除首页列表项被 CSS 固定 112px 行高的问题，列表行高完全由当前屏幕几何控制。
+   - 版本升级为 1.0.6（versionCode 1006），避免同号覆盖安装旧包。
+
+二、1.0.5 / 1.0.4 已包含的功能（本版保持不变）
+
+- 应用名称“轻鸿股票”，包名 com.liteharmony.stocks，vendor liteharmony，作者：豚鼠。
+- 三市场自选：美股（NVDA，USD，ET，延迟行情标注）、港股（HK00700，可输 700，HKD，香港时间）、
+  A 股（SH600519 / SZ000001 / SZ300750，可输 6 位数字，CNY，北京时间）；
+  腾讯 qt.gtimg.cn 批量报价 + usMinute / hkMinute / minute 分时。
+- 首页底部状态行贴底 + 渐隐遮罩 common/shader.png + 黑色底栏 + 悬浮设置按钮；列表尾部留白。
+- 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；
+  版本行“轻鸿股票 v1.0.6 (1006)”；作者行“作者：豚鼠”；三行数据来源与不构成投资建议声明。
+- 添加股票：input 首帧常驻且无 value 绑定，内建输入法按代码 / 英文缩写 / 中文名搜索，点“搜索”后出结果，
+  点结果行添加；目录 274 条（美股 140 / 港股 60 / A 股 74）。
+- 最多 6 只自选，本地 @system.storage 持久化；红涨绿跌/绿涨红跌全局生效。
 
 三、验证结果
 
-- smoke 测试：171 passed, 0 failed（含新名称/新包名/vendor/作者/版本断言与原有功能测试）。
-- 构建：release HAP 26 tasks BUILD SUCCESSFUL；BIN-only、0 PNG 残留、0 字节码 .bc；
-  verify-build 通过（HAP 15 条目；Lite JS 无正则字面量 / 无 ES6 语法；单页 JS 约 59 KB < 112 KB）。
-- 无头模拟器（release HAP 解包运行 SDK Simulator.exe，liteWearable / rect / 408×480，
-  -bn com.liteharmony.stocks）：无 Eval JS file failed / JS Error / Nothing to render；
-  抓帧确认：
-  · 首页：标题“轻鸿股票”，底部状态行贴底、渐隐遮罩与黑色底栏正常；
-  · 设置页：常亮开关、版本行“轻鸿股票 v1.0.5 (1005)”、作者行“作者：豚鼠”、三行声明显示完整；
-  · 添加股票页：输入框 + 搜索按钮 + 热门推荐（HK00700 / SH600519 / SZ300750）正常。
-- 说明：无头模拟器不驱动 JS 定时器与 storage 回调，报价显示“等待更新”属预期；
-  真机安装、输入法弹起与三市场实时刷新需真机复验。
+- smoke 测试：304 passed, 0 failed（新增 K 线请求/解析/年聚合/蜡烛几何/失败回退、
+  FIT 与 466/454/390 圆屏几何、圆屏安全区、无运行时 _geo、指标循环行、条件挂载、
+  列表行高不被 CSS 固定、Lite 兼容性等断言）。
+- 构建：release 构建 26 tasks BUILD SUCCESSFUL；BIN-only（HAP 15 条目、0 PNG 残留、0 字节码 .bc）；
+  verify-build 通过（Lite JS 兼容性扫描 2 个 JS 文件无正则字面量 / 无 ES6+ 语法；单页 JS 约 98KB < 112KB）。
+- 无头模拟器（SDK Simulator.exe，-hs 524288 与真机同量级堆上限；release HAP 解包后仅在临时 staging
+  注入测试数据，不修改交付包）：
+  · FIT 408×480：首页、日K 24 根蜡烛、月K 24 根、年K 5 根、分时、第 2/3 页指标、设置、添加股票，
+    以及 A 股 SH600519 日K/月K/年K、港股 HK00700 日K 的真实接口样本，均正常渲染，无 JS 异常 / OOM；
+  · GT 466×466 圆屏：首页、日K、月K、年K、港股日K、A 股年K、第 2/3 页指标、设置、添加股票均正常；
+  · GT 454×454 圆屏：首页、日K、设置、添加股票正常；
+  · GT 390×390 圆屏：首页、日K、第 2/3 页指标、设置、添加股票正常；
+  · 所有圆屏截图确认标题/列表/按钮/胶囊/图表/输入框位于圆屏安全区内，无溢出、无遮挡。
+- 说明：无头模拟器不驱动 JS 定时器、storage 回调与真实网络，截图中的报价/K线来自工程 tools/fixtures
+  中保存的真实腾讯接口响应样本（通过临时注入展示）；真机安装、实时网络 K 线、表冠/滑动切周期、
+  各型号 GT 圆屏实际观感仍需用户自行签名安装后复验。
 
 四、安装包（未签名，需自行签名）
 
-- 桌面：轻鸿股票-v1.0.5-unsigned-final.app（24,870 B）
-        轻鸿股票-v1.0.5-unsigned-final.hap（34,683 B）
-        应用图标.png（1024×1024，54,923 B）
+- 桌面：轻鸿股票-v1.0.6-unsigned-final.app
+        轻鸿股票-v1.0.6-unsigned-final.hap
+        应用图标.png（1024×1024，沿用 1.0.5 设计，内容未变）
 - SHA256：
-  app 63A1981466E9B9DAACCB507C4CBDE4337F955D0F5E3FC82FC91DB430CB698907
-  hap B6CA6CBAF1D2FD947A8D3AF7E0E1E09CDC6223745DAECBDEA5AA146B2EAB804F
-  应用图标.png 16670807D0F6F2D23872044E8C2494E8296E35D14B853435882B1C65A003DF82
-- 包结构与此前可实机运行的 1.0.3/1.0.4 及轻鸿浏览器 1.2.0.r 同构：
-  .app = entry-default.hap + pack.info + pac.json；HAP 15 条目 / 0 PNG / 0 .bc；
-  应用图标 92×92 圆形透明角，color.json 齐全。
-
-安装建议：
-1. 对桌面“轻鸿股票-v1.0.5-unsigned-final.app”自行签名（产物应显示 1.0.5 / 1005，
-   包名 com.liteharmony.stocks）。
-2. 因包名由 com.example.wriststocks 改为 com.liteharmony.stocks，手表上旧版“腕上行情”不会被覆盖，
-   建议先卸载旧版再安装“轻鸿股票”。
-3. 不要直接安装未签名 .app。
-4. 装后请复验：① 桌面图标与名称是否为“轻鸿股票”和圆形蓝色图标；② 设置页作者/版本显示；
-   ③ 添加股票页输入法搜索；④ 首页底部状态行与渐隐效果；⑤ 三市场实时行情刷新。
+  app  DB604DB63A3CCA9A09944B458FB3AECB8E53751DB276D4871F8511EBC0ED4846（37,197 B）
+  hap  A3AAB4866425D248D201B33B9708ABE181D30C1B66891AEA4AB9216E5A9C2531（43,909 B）
+- 包结构与此前可实机运行的 1.0.3~1.0.5 及轻鸿浏览器 1.2.0.r 同构。
+- 安装建议：如手表上已有旧版轻鸿股票，可直接覆盖安装（versionCode 1006 > 1005）；若签名工具提示覆盖失败，
+  先卸载旧版再安装。
 
 五、功能与行情口径
 
-- 默认自选 NVDA、AAPL、TSLA，最多订阅 6 只（美股/港股/A股可混排）；前台每 15 秒刷新，退出停止。
-- 首页报价卡片、详情三页（报价与分时折线 / 日内数据 / 更多指标）、红涨绿跌或绿涨红跌可切换保存。
-- 行情数据来自腾讯财经公开接口（qt.gtimg.cn 批量报价 + web.ifzq.gtimg.cn 分时：
-  美股 usMinute、港股 hkMinute、A 股 minute）。数据可能有延迟，仅供参考，不构成任何投资建议。
-  接口可能限流、变更或不可用；美股返回 delay 标记时显示“延迟行情”；不承诺交易所直连实时行情或 SLA。
+- 默认自选 NVDA、AAPL、TSLA，最多订阅 6 只（美股/港股/A股可混排）；首页前台每 15 秒刷新，退出停止。
+- 详情三页（报价与图表 / 日内数据 / 更多指标）；报价与图表页可在分时、日K、月K、年K间切换。
+- 行情与 K 线数据来自腾讯财经公开接口：
+  报价 qt.gtimg.cn；分时 web.ifzq.gtimg.cn/appstock/app/{usMinute|hkMinute|minute}/query；
+  K 线 web.ifzq.gtimg.cn/appstock/app/{fqkline|hkfqkline}/get（前复权 qfq；年K由 240 根月K聚合）。
+  数据可能有延迟、仅供参考，不构成任何投资建议；接口可能限流、变更或不可用；
+  美股返回 delay 标记时显示“延迟行情”；不承诺交易所直连实时行情或 SLA。
 
 六、重新构建与复跑测试
 
 工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
 运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
 smoke → hvigor release assembleHap → pack-app → verify-build（含 Lite JS 兼容性检查）。
-产物位于 dist\unsigned\轻鸿股票-v1.0.5-unsigned-final.app 和 .hap。
-- node tools\smoke.js              预期 171 passed, 0 failed
+产物位于 dist\unsigned\轻鸿股票-v1.0.6-unsigned-final.app 和 .hap。
+- node tools\smoke.js              预期 304 passed, 0 failed
 - node tools\check-lite-compat.js  预期通过（全部源码 JS 文件）
 
 七、主要目录
 
-entry/src/main/js/MainAbility/pages/index  页面、样式与交互
-entry/src/main/js/MainAbility/common       行情 quote.js、搜索目录 catalog.js、常亮 screen.js、存储 store.js、网络 net.js 等
-tools/fixtures                           美股/港股/A股报价与分时真实响应样本
+entry/src/main/js/MainAbility/pages/index  页面、样式与交互（详情周期切换、蜡烛图、圆屏几何绑定）
+entry/src/main/js/MainAbility/common       行情 quote.js、K线 kline.js、屏幕几何 layout.js、搜索目录 catalog.js、常亮 screen.js、存储 store.js、网络 net.js 等
+tools/fixtures                           美股/港股/A股报价、分时与日/月K真实响应样本
 tools                                    构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
-docs/design-spec.md                      设计与安全区评审规格（含 1.0.5 变更章节）
+docs/design-spec.md                      设计与安全区评审规格（含 1.0.6 变更章节）
 
 应用名称：轻鸿股票
 应用包名：com.liteharmony.stocks
