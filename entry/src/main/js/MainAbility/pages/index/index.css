@@ -344,8 +344,7 @@
   align-items: center;
 }
 .period-tab {
-  justify-content: center;
-  align-items: center;
+  background-color: #141416;
 }
 .period-text {
   text-align: center;
@@ -375,4 +374,53 @@
 }
 .k-date-right {
   text-align: right;
+}
+
+/* ---- v1.0.7：详细看图模式（大图表 + 价格刻度 + OHLC + 缩放/翻看控件） ---- */
+.full-chart {
+  left: 0px;
+  top: 0px;
+  background-color: #000000;
+}
+.full-chart-box {
+  left: 28px;
+  top: 96px;
+  width: 352px;
+  height: 200px;
+}
+.full-grid {
+  left: 0px;
+  top: 0px;
+  background-color: #1C1C1E;
+}
+.full-k-chart {
+  left: 0px;
+  top: 0px;
+}
+.full-line-chart {
+  left: 0px;
+  top: 0px;
+}
+.full-axis {
+  text-align: right;
+  color: #8C8C8C;
+}
+.full-info {
+  color: #BFBFBF;
+}
+.ctrl-row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.ctrl-btn {
+  background-color: #141416;
+  border-width: 1px;
+  border-color: #2C2C2E;
+}
+.ctrl-btn:active {
+  background-color: #2C2C2E;
+}
+.ctrl-text {
+  text-align: center;
 }

@@ -1,6 +1,6 @@
-# 设计规格：轻鸿股票 1.0.6
+# 设计规格：轻鸿股票 1.0.7
 
-> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466 / 454×454 / 390×390）。仅深色；1.0.6 起支持圆屏等比缩放，旧 §4 中以 1.0.5 为准的部分与 §8/§9 更新章节共同构成现行规格。
+> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466 / 454×454 / 390×390）。仅深色；1.0.6 起支持圆屏等比缩放，1.0.7 起周期胶囊文字精确居中并支持点击图表进入详细看图模式。旧 §4 中以 1.0.5 为准的部分与 §8/§9/§10/§11 更新章节共同构成现行规格（§11 优先）。
 
 ## 1. 设计概览
 
@@ -247,3 +247,110 @@
 - 无头模拟器（`-hs 524288`）抓帧验证：FIT（首页/日K 24 根/月K/年K/分时/指标第 2、3 页/设置/添加，
   含 SH600519 日/月/年K、HK00700 日K 真实 fixture）与 GT 466/454/390 圆屏各视图均正常无 JS 异常；
   真机各型号圆屏观感与实时网络 K 线仍待用户签名安装后复验。
+
+## 11. 1.0.7 变更（周期胶囊文字居中 + K 线详细看图模式）
+
+### 11.1 周期胶囊文字居中
+
+- 问题：1.0.6 胶囊内 `<text>` 以普通流式布局排在 36/40 px 高胶囊内，文字相对胶囊中心偏上。
+- 方案：胶囊外层 `<div class="period-row">` 仍负责横向 flex 排布；每个胶囊改为
+  `<stack class="period-tab">`（只保留背景色/圆角，内联宽高与 `border-radius`），内部
+  `<text class="period-text">` 绝对定位：
+  `left:0; top:g.tabTextTop; width:g.tabW; height:g.tabTextH; line-height:g.tabLh; text-align:center; font-size:g.tabFs; color:tab.fg`。
+- 几何（`common/layout.js`）：
+  - FIT：`tabW 85 / tabH 40 / tabR 20 / tabFs 22`，`tabLh 30 / tabTextH 30 / tabTextTop 5`（(40-30)/2=5）。
+  - GT 466 基准：`tabW 77 / tabH 36 / tabR 18 / tabFs 20`，`tabLh 26 / tabTextH 26 / tabTextTop 5`（(36-26)/2=5）；
+    454/390 按 `round(base * min(w,h)/466)` 缩放（390 下 tabH≈30、tabTextTop≈4）。
+  - 不在 GT390 做额外像素补偿：曾试验 `w<=400 时 tabTextTop-=2`，像素测量证明反而偏上 2px，已回退。
+- 数据绑定：`periodTabs = [{key,label,bg,fg}, ...]` 由 `applyPeriodUI(period)` 生成（紧凑详情与详细图共用）；
+  HML `for="{{(index, tab) in periodTabs}}"`，`onclick="onPeriodTab(index)"` → `onPeriod(key)`。
+- 验证：FIT / GT466 / GT454 / GT390 活跃胶囊文字相对背景中心垂直约 -1~0px、水平 0~+2px（“日 K”字形本身非对称），
+  smoke 增加居中几何断言。
+
+### 11.2 详细看图模式：入口、结构与交互
+
+- 入口：详情第 1 页紧凑图表 `<stack class="chart-box" onclick="onOpenFullChart">`，内部原生 `<chart>` 与
+  `.k-chart` 也绑定 `onclick="onOpenFullChart"`；仅 `view==='detail' && !showChart` 时生效。
+- 打开：`showChart=true`、`_chartLevel=-1`、`_chartEnd=0`；清空紧凑图数据
+  （`hasChart=false`、`showCandleChart=false`、`kCandles=[]`、`kStartText=''`、`kEndText=''`），
+  `updateFullChart()` 生成详细图数据，随后 `applyCrown()`。
+- 页面卸载：HML 中 `detail-swiper`、三个页码点均加 `if="{{!showChart}}"`，打开详细图时整棵卸载；
+  详细图 `<stack class="full-chart" if="{{showChart}}">` 不重复 nav/title，复用 overlay 之后的共享导航
+  （返回钮 + `detailSymbol` 标题）；共享 `onBack` 在 `showChart` 为 true 时优先 `onCloseChart()`。
+- 关闭：`onCloseChart()` → `showChart=false`、`clearFullChart(false)`、清空 `fullStartText/fullEndText`、
+  `updateDetail(selected)` 重新生成紧凑图/指标、`applyCrown()`。
+- 详细图结构（自上而下）：
+  1. `.full-chart-box` 大图表区：3 条 `.full-grid` 网格线（top 0 / 中线 / 底线，宽 `fullPlotW`）；
+     `.full-k-chart` 内 `fullCandles` 循环渲染影线 `.k-wick` + 实体 `.k-body`（颜色跟随红涨/绿涨）；
+     分时模式改为 `<chart class="full-line-chart">`（宽 `fullPlotW`、高 `fullPlotH`，数据复用 `chartSets`）；
+     右侧三档价格刻度 `fullAxisRows`（top 0 / `fullAxisMid` / `fullAxisLow`，文案 `Kline.axisPrice(max/mid/min)`）；
+     加载/失败提示复用 `.chart-message`（`showChartMessage`）。
+  2. 区间首尾日期：`fullStartText`（左）/ `fullEndText`（右），top `fullDateY`，字号/行高复用 `kDateFs/kDateLh`（仅 K 线）。
+  3. 两行信息 `fullInfoRows`（仅 K 线，针对窗口最后一根 K 线）：
+     - `开 <open>  高 <high>  低 <low>`（top `fullInfo1Y`）
+     - `收 <close>  量 <volumeShort>  <visible>/<total>根`（top `fullInfo2Y`）
+  4. 周期胶囊 `.period-row.full-period-row`：位置 `periodX / fullPeriodY / periodW / periodH`，与紧凑页相同的
+     `periodTabs` 循环；详细图内切周期由 `onPeriod(key)` 重置 `_chartLevel=-1/_chartEnd=0` 并刷新数据。
+  5. 控件行 `.ctrl-row`（仅 `fullCandleChart`，分时详细图不显示）：`ctrlButtons` 固定 4 个
+     `<stack class="ctrl-btn">`，内嵌绝对定位 `<text class="ctrl-text">`；标签 `<` / `>` 由 JS 字符串提供
+     （避免 HML 实体转义问题）。
+- 控件语义与状态：
+  - 顺序：`−`（显示更多根/缩小）、`+`（放大/显示更少根）、`<`（向更早翻看）、`>`（向更新回看）。
+  - `onCtrl(index)`：0→`onZoomOut`、1→`onZoomIn`、2→`onPanOlder`、3→`onPanNewer`。
+  - 缩放档位 `Kline.zoomLevels(period)`：日K/月K `[6,10,16,20]`，年K `[4,6,8,10]`。
+  - 默认档位 `Kline.defaultZoomIndex(period,total)`：日/月目标 16 根、年目标 8 年；数据不足目标时选
+    “能一次显示全部数据的最小档”（如 5 年年K 选 8 档显示 5/5）；数据超过目标时选 ≤ 目标的最大档（默认 16）。
+  - `−`：`stepZoom(+1)` 向更大档位（更多根）前进并自动跳过 `min(level,total)` 不变的档位（如 total=12 时 16→20 显示根数同为 12，会跳过）。
+  - `+`：`stepZoom(-1)` 向更小档位（更少根、蜡烛更宽）后退，同样跳过有效根数不变档位。
+  - 翻看：`windowBars(bars,visible,endOffset)`，`endOffset` 为右侧隐藏（更新的）根数；
+    `<` `panChart(+1)` 增加偏移看更早，`>` `panChart(-1)` 减少偏移看更新；步长 `max(1, floor(visible/2))`，
+    夹取到 `[0, total-visible]`；打开时默认 `endOffset=0`（最新）。
+  - 可用态颜色：`CTRL_ON #FFFFFF`、`CTRL_OFF #4A4A4E`。`zoomInColor`（`visible > min(level[0],total)`）、
+    `zoomOutColor`（`visible < min(level[last],total)`）、`panOlderColor`（`start > 0`）、
+    `panNewerColor`（`end < total`）；不可用时置灰且对应操作不改变状态。
+- 数据：`Kline.periodSpec` 日K/月K 请求根数由 30 提升为 **60**（`maxBars` 仍 24，紧凑图仍显示最近 24 根），
+  使详细图可在最多 60 根历史上缩放/翻看；年K 仍请求 240 根月K聚合并最多保留 10 年。
+  详细图每根蜡烛按 `Kline.buildCandles(win.bars, fullPlotW, fullPlotH, redUp, win.visible)` 生成。
+
+### 11.3 详细看图几何（`common/layout.js`）
+
+| 字段 | FIT 408×480 | ROUND 466 基准 | 说明 |
+|---|---:|---:|---|
+| chartBoxX / chartBoxW | 28 / 352 | 73 / 320 | 复用紧凑图表横坐标与宽 |
+| fullChartY / fullChartH | 96 / 200 | 126 / 158 | 大图表区 top / 高 |
+| fullPlotW / fullPlotH | 294 / 200 | 268 / 158 | 绘图宽（让出右侧刻度）/ 高 |
+| fullAxisX / fullAxisW | 298 / 54 | 272 / 48 | 价格刻度 left / width |
+| fullGridMidY / fullPlotBottomY | 100 / 199 | 79 / 157 | 中线 / 底线相对 top |
+| fullAxisMid / fullAxisLow | 91 / 182 | 71 / 142 | 中/低价格文案 top |
+| fullAxisH / fullAxisFs / fullAxisLh | 18 / 16 / 18 | 16 / 14 / 16 | 刻度文本 |
+| fullDateY | 296 | 286 | 区间首尾日期 top |
+| fullInfo1Y / fullInfo2Y | 316 / 338 | 304 / 324 | 两行 OHLC 信息 top |
+| fullInfoH / fullInfoFs / fullInfoLh | 22 / 21 / 22 | 20 / 18 / 20 | 信息行文本 |
+| fullPeriodY | 364 | 346 | 详细图周期胶囊行 top |
+| periodX / periodW / periodH | 28 / 352 / 40 | 73 / 320 / 36 | 复用紧凑周期行 |
+| tabW / tabH / tabR / tabFs | 85 / 40 / 20 / 22 | 77 / 36 / 18 / 20 | 复用周期胶囊 |
+| ctrlX / ctrlY / ctrlW / ctrlH | 28 / 410 / 352 / 44 | 111 / 388 / 244 / 36 | 四控件行 |
+| ctrlBtnW / ctrlBtnH / ctrlBtnR | 82 / 44 / 22 | 52 / 36 / 18 | 单个控件 |
+| ctrlBtnFs / ctrlBtnLh | 26 / 32 | 22 / 26 | 控件文字字号/行高 |
+| ctrlBtnTextH / ctrlBtnTextTop | 32 / 6 | 26 / 5 | 控件文字高/垂直居中偏移 |
+
+- FIT 安全：控件行底边 `410+44=454`，位于 455 底部安全线内；图表顶 y96 在返回圆钮（可视圆 70×70 于 (28,23)，底 y93）下方不遮挡。
+- GT 圆屏：466 基准下控件行 y388~424、周期行 y346~382、信息行至 y344，均在圆弧安全区内；
+  454 / 390 通过 `round(value * min(w,h)/466)` 等比缩放（390 下 s≈0.837），实测 390 详细日K/年K 无溢出。
+
+### 11.4 内存与稳定性（512KB 堆）
+
+- 详细图与紧凑图互斥：打开时清空紧凑图数组；`updateDetail` 在 `showChart` 为 true 时跳过紧凑 K 线构建并隐藏紧凑分时；
+  HML 卸载 `detail-swiper` 与页码点；close 后由 `updateDetail` 重新构建。
+- 详细图蜡烛上限 **20 根**：每根需影线 + 实体 2 个 DOM 节点；30 根在模拟器 `-hs 524288` 下触发
+  `[JS Exception]: JS HEAP OOM`，故档位上限定为日/月 20、年 10。
+- 体积：HML 用循环渲染 `periodTabs / fullAxisRows / fullInfoRows / ctrlButtons`，`layout.js` 复用既有字段；
+  release 页面 JS 112,081 B（上限 112KB），需继续控制增量。
+- 最终验证：smoke **343 passed, 0 failed**；release 构建 + BIN-only（15 条目 / 0 PNG / 0 `.bc`）+ Lite 兼容性扫描通过；
+  最终 v1.0.7 HAP 在无头模拟器（`-hs 524288`）抓帧：
+  FIT 首页/设置/添加/紧凑日K/月K/年K/分时/详细日K 16 与 20 根/详细月K 10 与 20 根/详细年K/详细分时/关闭恢复；
+  GT466 首页/设置/紧凑日K/详细日K/详细月K 放大前移/详细年K/关闭恢复；GT454 首页/紧凑日K/详细日K；
+  GT390 首页/紧凑日K/详细日K/详细年K；全部无 JS 异常/OOM。
+- 产物：HAP 46,433 B SHA256 `CA690BE17045040122F27729A7250ADB111969D5598FF056DBF4686A239085D4`；
+  APP 39,726 B SHA256 `202FA323527EA2F7BFA0B2C3914B96B9E4EE168443BCF265C649473CFA237263`。
+- 真机待验：点击进入详细图、四个控件的触摸响应、周期胶囊切换、返回关闭、GT 圆屏实际观感与表冠/滑动交互。

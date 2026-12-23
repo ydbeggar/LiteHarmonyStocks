@@ -61,11 +61,25 @@ var FIT_GEO = {
   detailCurX: 300, detailCurY: 142, detailCurW: 80, detailCurH: 29, detailCurFs: 23, detailCurLh: 29,
   detailChangeX: 28, detailChangeY: 180, detailChangeW: 352, detailChangeH: 36, detailChangeFs: 28, detailChangeLh: 36,
   periodX: 28, periodY: 220, periodW: 352, periodH: 40,
-  tabW: 85, tabH: 40, tabR: 20, tabFs: 22, tabLh: 40,
+  tabW: 85, tabH: 40, tabR: 20, tabFs: 22, tabLh: 30, tabTextH: 30, tabTextTop: 5,
   chartBoxX: 28, chartBoxY: 268, chartBoxW: 352, chartBoxH: 106,
   chartPlotH: 88, kDateTop: 88, kDateH: 18, kDateFs: 15, kDateLh: 18,
   chartMsgX: 0, chartMsgY: 34, chartMsgW: 352, chartMsgH: 39, chartMsgFs: 26, chartMsgLh: 36,
   quoteSourceX: 28, quoteSourceY: 400, quoteSourceW: 352, quoteSourceH: 32, quoteSourceFs: 23, quoteSourceLh: 29,
+
+  /* 详细看图模式（点击图表进入）：大图表 + 价格刻度 + OHLC 信息 + 周期/缩放/翻看控件。
+     横坐标/宽度复用 chartBoxX/chartBoxW，周期行复用 periodX/W/H 与 tabW/H/R/Fs/Lh/tabText*，
+     日期行复用 kDateH/Fs/Lh，减少绑定字段与页面 JS 体积。 */
+  fullChartY: 96, fullChartH: 200,
+  fullPlotW: 294, fullPlotH: 200, fullAxisX: 298, fullAxisW: 54,
+  fullGridMidY: 100, fullPlotBottomY: 199,
+  fullAxisMid: 91, fullAxisLow: 182,
+  fullAxisH: 18, fullAxisFs: 16, fullAxisLh: 18,
+  fullDateY: 296,
+  fullInfo1Y: 316, fullInfo2Y: 338, fullInfoH: 22, fullInfoFs: 21, fullInfoLh: 22,
+  fullPeriodY: 364,
+  ctrlX: 28, ctrlY: 410, ctrlW: 352, ctrlH: 44,
+  ctrlBtnW: 82, ctrlBtnH: 44, ctrlBtnR: 22, ctrlBtnFs: 26, ctrlBtnLh: 32, ctrlBtnTextH: 32, ctrlBtnTextTop: 6,
 
   metricRowX: 28, metricRowW: 352, metricRowH: 52,
   m1Y: 120, m2Y: 172, m3Y: 224, m4Y: 276, m5Y: 328, m6Y: 380,
@@ -142,11 +156,23 @@ var ROUND_GEO = {
   detailCurX: 300, detailCurY: 150, detailCurW: 70, detailCurH: 28, detailCurFs: 20, detailCurLh: 28,
   detailChangeX: 73, detailChangeY: 192, detailChangeW: 320, detailChangeH: 34, detailChangeFs: 26, detailChangeLh: 34,
   periodX: 73, periodY: 230, periodW: 320, periodH: 36,
-  tabW: 77, tabH: 36, tabR: 18, tabFs: 20, tabLh: 36,
+  tabW: 77, tabH: 36, tabR: 18, tabFs: 20, tabLh: 26, tabTextH: 26, tabTextTop: 5,
   chartBoxX: 73, chartBoxY: 270, chartBoxW: 320, chartBoxH: 102,
   chartPlotH: 84, kDateTop: 84, kDateH: 18, kDateFs: 14, kDateLh: 18,
   chartMsgX: 0, chartMsgY: 28, chartMsgW: 320, chartMsgH: 32, chartMsgFs: 22, chartMsgLh: 30,
   quoteSourceX: 73, quoteSourceY: 386, quoteSourceW: 320, quoteSourceH: 26, quoteSourceFs: 18, quoteSourceLh: 24,
+
+  /* 466 基准的详细看图模式：四周留出圆弧安全区；390 时整体按 0.837 缩放 */
+  fullChartY: 126, fullChartH: 158,
+  fullPlotW: 268, fullPlotH: 158, fullAxisX: 272, fullAxisW: 48,
+  fullGridMidY: 79, fullPlotBottomY: 157,
+  fullAxisMid: 71, fullAxisLow: 142,
+  fullAxisH: 16, fullAxisFs: 14, fullAxisLh: 16,
+  fullDateY: 286,
+  fullInfo1Y: 304, fullInfo2Y: 324, fullInfoH: 20, fullInfoFs: 18, fullInfoLh: 20,
+  fullPeriodY: 346,
+  ctrlX: 111, ctrlY: 388, ctrlW: 244, ctrlH: 36,
+  ctrlBtnW: 52, ctrlBtnH: 36, ctrlBtnR: 18, ctrlBtnFs: 22, ctrlBtnLh: 26, ctrlBtnTextH: 26, ctrlBtnTextTop: 5,
 
   metricRowX: 73, metricRowW: 320, metricRowH: 44,
   m1Y: 124, m2Y: 170, m3Y: 216, m4Y: 262, m5Y: 308, m6Y: 354,

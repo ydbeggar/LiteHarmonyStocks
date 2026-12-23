@@ -215,23 +215,23 @@ equal('HK minute quote currency', hkMinute.quote.currency, 'HKD');
 
 // ---- K 线：日K / 月K / 年K（真实腾讯 fqkline 样本） ----
 equal('Kline CN day URL', Kline.request('600519', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,day,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,day,,,60,qfq');
 equal('Kline CN month URL', Kline.request('600519', 'month').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,month,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,month,,,60,qfq');
 equal('Kline HK day URL', Kline.request('700', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,day,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,day,,,60,qfq');
 equal('Kline HK month URL', Kline.request('HK00700', 'month').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,month,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,month,,,60,qfq');
 equal('Kline US day URL uses quote exchange suffix', Kline.request('NVDA', 'day', 'NVDA.OQ').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,60,qfq');
 equal('Kline US month URL uses quote exchange suffix', Kline.request('NVDA', 'month', 'NVDA.OQ').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,60,qfq');
 equal('Kline US year requests 240 monthly bars', Kline.request('NVDA', 'year', 'NVDA.OQ').url,
   'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,240,qfq');
 equal('Kline US fallback suffix when quote code missing', Kline.request('NVDA', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,60,qfq');
 equal('Kline US alternate NYSE URL prepared', Kline.request('BABA', 'day').altUrl,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usBABA.N,day,,,30,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usBABA.N,day,,,60,qfq');
 equal('Kline year period metadata', Kline.request('600519', 'year').period, 'year');
 equal('Kline year request period is month', Kline.request('600519', 'year').requestPeriod, 'month');
 test('Kline explicit US exchange code leaves no alt URL', Kline.request('BABA', 'day', 'BABA.N').altUrl === '');
@@ -483,15 +483,15 @@ function runNetworkTests() {
 
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/config.json'), 'utf8'));
   equal('single Lite page', config.module.js[0].pages.join(','), 'pages/index/index');
-  equal('upgrade version code', config.app.version.code, 1006);
-  equal('upgrade version name', config.app.version.name, '1.0.6');
+  equal('upgrade version code', config.app.version.code, 1007);
+  equal('upgrade version name', config.app.version.name, '1.0.7');
   equal('rect and circle filters enabled', config.module.distroFilter.screenShape.value.join(','), 'rect,circle');
   equal('GT and FIT resolution filters enabled', config.module.distroFilter.screenWindow.value.join(','),
     '408*480,466*466,454*454,390*390');
   const app = fs.readFileSync(path.join(ROOT, 'AppScope/app.json5'), 'utf8');
   test('bundle name consistent', app.indexOf('com.liteharmony.stocks') >= 0 && config.app.bundleName === 'com.liteharmony.stocks');
   test('vendor renamed to liteharmony', app.indexOf('"vendor": "liteharmony"') >= 0 && config.app.vendor === 'liteharmony');
-  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1006') >= 0 && app.indexOf('"versionName": "1.0.6"') >= 0);
+  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1007') >= 0 && app.indexOf('"versionName": "1.0.7"') >= 0);
   const appStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'AppScope/res/element/string.json'), 'utf8'));
   const entryStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8'));
   test('launcher label renamed to 轻鸿股票', appStrings.string.some(function (e) { return e.name === 'app_name' && e.value === '轻鸿股票'; }) &&
@@ -525,7 +525,7 @@ function runNetworkTests() {
   const pageCss = fs.readFileSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/index/index.css'), 'utf8');
   test('all 40px icons explicitly centered in 70px discs', pageCss.indexOf('.corner-icon { left: 15px; top: 15px;') >= 0 && pageCss.indexOf('.nav-icon { left: 15px; top: 15px;') >= 0);
   test('pager dots use computed center offsets', pageSource.indexOf('dot0Left: 4') >= 0 && pageSource.indexOf('dot1Left: 9') >= 0);
-  test('page source shows 轻鸿股票 v1.0.6 version text', pageSource.indexOf('轻鸿股票 v1.0.6 (1006)') >= 0 && pageSource.indexOf('腕上行情') < 0);
+  test('page source shows 轻鸿股票 v1.0.7 version text', pageSource.indexOf('轻鸿股票 v1.0.7 (1007)') >= 0 && pageSource.indexOf('腕上行情') < 0);
   const pageHml = fs.readFileSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/index/index.hml'), 'utf8');
   test('home header renamed to 轻鸿股票', pageHml.indexOf('class="home-title"') >= 0 && pageHml.indexOf('>轻鸿股票</text>') >= 0 && pageHml.indexOf('腕上行情') < 0);
   test('settings shows author 豚鼠', pageHml.indexOf('作者：豚鼠') >= 0 && pageCss.indexOf('.author-line') >= 0);
@@ -550,11 +550,10 @@ function runNetworkTests() {
   test('dark theme card panels present', pageCss.indexOf('.stock-card') >= 0 && pageCss.indexOf('background-color: #141416') >= 0 && pageCss.indexOf('background-color: #000000') >= 0);
 
   // ---- v1.0.6：K 线周期切换 + 蜡烛图 + GT 圆屏缩放 ----
-  test('detail page has four period tabs', pageHml.indexOf("onPeriod('minute')") >= 0 &&
-    pageHml.indexOf("onPeriod('day')") >= 0 && pageHml.indexOf("onPeriod('month')") >= 0 &&
-    pageHml.indexOf("onPeriod('year')") >= 0 && pageHml.indexOf('>分时</text>') >= 0 &&
-    pageHml.indexOf('>日K</text>') >= 0 && pageHml.indexOf('>月K</text>') >= 0 &&
-    pageHml.indexOf('>年K</text>') >= 0);
+  test('detail page has four period tabs', pageHml.indexOf('for="{{(index, tab) in periodTabs}}"') >= 0 &&
+    pageHml.indexOf('onclick="onPeriodTab(index)"') >= 0 && pageHml.indexOf('>{{tab.label}}</text>') >= 0 &&
+    pageSource.indexOf("label: '分时'") >= 0 && pageSource.indexOf("label: '日K'") >= 0 &&
+    pageSource.indexOf("label: '月K'") >= 0 && pageSource.indexOf("label: '年K'") >= 0);
   test('detail page renders candle wick and body via for block',
     pageHml.indexOf('class="k-chart"') >= 0 && pageHml.indexOf('for="{{(index, c) in kCandles}}"') >= 0 &&
     pageHml.indexOf('class="k-wick"') >= 0 && pageHml.indexOf('class="k-body"') >= 0 &&
@@ -701,8 +700,8 @@ function runNetworkTests() {
 
   vm.onPeriod('day');
   equal('day K request issued after minute', issued.length, 2);
-  test('day K URL requests 30 daily bars with quote suffix',
-    issued[1].url === 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq');
+  test('day K URL requests 60 daily bars with quote suffix',
+    issued[1].url === 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,60,qfq');
   test('day K loading message shown before response',
     vm.period === 'day' && vm.showCandleChart === false && vm.chartMessage === '正在加载日K…');
   issued[1].success({ code: 200, data: nvdaKDayText });
@@ -722,7 +721,7 @@ function runNetworkTests() {
   vm.onPeriod('month');
   equal('month K request issued', issued.length, 3);
   test('month K URL requests monthly bars',
-    issued[2].url === 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,30,qfq');
+    issued[2].url === 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,60,qfq');
   test('month K loading message shown before response',
     vm.pMonthBg === '#0091FF' && vm.pDayBg === '#141416' && vm.chartMessage === '正在加载月K…');
   issued[2].success({ code: 200, data: nvdaKMonthText });
@@ -822,7 +821,7 @@ function runNetworkTests() {
   vm.refreshDetail();
   equal('failed month K request issued', issued.length, issuedBeforeFail + 1);
   test('AAPL month K uses its own quote exchange suffix',
-    issued[issued.length - 1].url.indexOf('param=usAAPL.OQ,month,,,30,qfq') >= 0);
+    issued[issued.length - 1].url.indexOf('param=usAAPL.OQ,month,,,60,qfq') >= 0);
   issued[issued.length - 1].fail({}, -1);
   test('month K failure keeps quote and shows period error',
     vm.sourceText.indexOf('刷新失败 · 保留') === 0 && vm.showChartMessage === true &&
@@ -838,13 +837,188 @@ function runNetworkTests() {
   const issuedBeforeAlt = issued.length;
   vm.refreshDetail();
   equal('US day K without quote code tries default suffix first', issued.length, issuedBeforeAlt + 1);
-  test('US fallback primary URL uses .OQ', issued[issued.length - 1].url.indexOf('param=usBABA.OQ,day,,,30,qfq') >= 0);
+  test('US fallback primary URL uses .OQ', issued[issued.length - 1].url.indexOf('param=usBABA.OQ,day,,,60,qfq') >= 0);
   issued[issued.length - 1].success({ code: 200, data: '{"code":0,"data":{}}' });
   equal('empty primary payload triggers NYSE alternate', issued.length, issuedBeforeAlt + 2);
-  test('US fallback alternate URL uses .N', issued[issued.length - 1].url.indexOf('param=usBABA.N,day,,,30,qfq') >= 0);
+  test('US fallback alternate URL uses .N', issued[issued.length - 1].url.indexOf('param=usBABA.N,day,,,60,qfq') >= 0);
   issued[issued.length - 1].fail({}, -1);
   test('alternate failure surfaces day K error', vm.showChartMessage === true &&
     vm.chartMessage === '日K获取失败 · 自动重试');
+  Net.cancel();
+
+  // ---- v1.0.7：周期胶囊文字居中 / 详细看图模式 / 缩放翻看控件 ----
+  const v107PeriodCss = pageCss.slice(pageCss.indexOf('.period-tab {'), pageCss.indexOf('}', pageCss.indexOf('.period-tab {')));
+  test('period tabs are stacks with explicit centered text box',
+    pageHml.indexOf('<stack class="period-tab" for="{{(index, tab) in periodTabs}}"') >= 0 &&
+    pageHml.indexOf('top: {{g.tabTextTop}}; width: {{g.tabW}}; height: {{g.tabTextH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}};') >= 0 &&
+    pageHml.indexOf('onclick="onPeriodTab(index)"') >= 0 && pageHml.indexOf('<div class="period-tab"') < 0 &&
+    v107PeriodCss.indexOf('justify-content') < 0 && pageCss.indexOf('.period-text') >= 0);
+  test('period text box is geometrically centered in FIT and round tabs',
+    fitGeo.tabTextTop * 2 + fitGeo.tabTextH === fitGeo.tabH && fitGeo.tabLh === fitGeo.tabTextH &&
+    roundGeo466.tabTextTop * 2 + roundGeo466.tabTextH === roundGeo466.tabH &&
+    Math.abs(roundGeo390.tabTextTop * 2 + roundGeo390.tabTextH - roundGeo390.tabH) <= 1 &&
+    roundGeo390.tabTextTop === 4);
+  test('FIT full chart geometry fits text-safe column and bottom safe line',
+    fitGeo.fullChartY === 96 && fitGeo.fullChartH === 200 && fitGeo.fullPlotW === 294 && fitGeo.fullPlotH === 200 &&
+    fitGeo.fullAxisX === 298 && fitGeo.fullAxisW === 54 && fitGeo.fullPeriodY === 364 &&
+    fitGeo.fullDateY + fitGeo.kDateH <= fitGeo.fullInfo1Y &&
+    fitGeo.fullInfo2Y + fitGeo.fullInfoH <= fitGeo.fullPeriodY &&
+    fitGeo.ctrlY === 410 && fitGeo.ctrlY + fitGeo.ctrlH <= 455 && fitGeo.ctrlBtnW === 82 && fitGeo.ctrlBtnH === 44);
+  test('466 round full chart geometry matches circle safe area',
+    roundGeo466.chartBoxX === 73 && roundGeo466.fullChartY === 126 && roundGeo466.chartBoxW === 320 &&
+    roundGeo466.fullChartH === 158 && roundGeo466.fullPlotW === 268 && roundGeo466.fullAxisX === 272 &&
+    roundGeo466.fullPeriodY === 346 && roundGeo466.ctrlX === 111 && roundGeo466.ctrlY === 388 &&
+    roundGeo466.ctrlBtnW === 52 && roundGeo466.ctrlH === 36);
+  test('390 round full chart scales from 466 baseline',
+    roundGeo390.fullChartY === Math.round(126 * 390 / 466) &&
+    roundGeo390.fullPlotW === Math.round(268 * 390 / 466) &&
+    roundGeo390.fullPeriodY === Math.round(346 * 390 / 466) &&
+    roundGeo390.ctrlY === Math.round(388 * 390 / 466));
+  test('full chart HML wires chart tap, overlay, axis/info loops and control buttons',
+    pageHml.indexOf('class="full-chart" if="{{showChart}}"') >= 0 &&
+    pageHml.indexOf('onclick="onOpenFullChart"') >= 0 &&
+    pageHml.indexOf('for="{{(index, c) in fullCandles}}"') >= 0 &&
+    pageHml.indexOf('for="{{(index, row) in fullAxisRows}}"') >= 0 &&
+    pageHml.indexOf('for="{{(index, row) in fullInfoRows}}"') >= 0 &&
+    pageHml.indexOf('for="{{(index, btn) in ctrlButtons}}"') >= 0 &&
+    pageHml.indexOf('onclick="onCtrl(index)"') >= 0 &&
+    pageSource.indexOf('onCloseChart()') >= 0 &&
+    pageHml.indexOf('class="detail-swiper" if="{{!showChart}}"') >= 0 &&
+    pageCss.indexOf('.full-chart {') >= 0 && pageCss.indexOf('.ctrl-btn:active') >= 0);
+
+  equal('day/month zoom levels capped for 512KB Lite heap',
+    Kline.zoomLevels('day').join(',') + '|' + Kline.zoomLevels('month').join(','), '6,10,16,20|6,10,16,20');
+  equal('year zoom levels capped at 10', Kline.zoomLevels('year').join(','), '4,6,8,10');
+  equal('default day zoom picks 16 bars for 40-bar data', Kline.defaultZoomIndex('day', 40), 2);
+  equal('default day zoom shows all 12 bars when data short', Kline.defaultZoomIndex('day', 12), 2);
+  equal('default year zoom shows all 5 years', Kline.defaultZoomIndex('year', 5), 1);
+  equal('default year zoom picks 8 years for 10-year data', Kline.defaultZoomIndex('year', 10), 2);
+  const v107WinEnd = Kline.windowBars(nvdaKDay.bars, 16, 0);
+  test('windowBars takes latest bars by default',
+    v107WinEnd.total === 40 && v107WinEnd.visible === 16 && v107WinEnd.start === 24 && v107WinEnd.end === 40 &&
+    v107WinEnd.offset === 0 && v107WinEnd.bars[0].date === nvdaKDay.bars[24].date &&
+    v107WinEnd.bars[15].date === nvdaKDay.bars[39].date);
+  const v107WinPan = Kline.windowBars(nvdaKDay.bars, 16, 8);
+  test('windowBars pans older by offset',
+    v107WinPan.start === 16 && v107WinPan.end === 32 && v107WinPan.offset === 8 &&
+    v107WinPan.bars[0].date === nvdaKDay.bars[16].date);
+  const v107WinClamp = Kline.windowBars(nvdaKDay.bars, 16, 999);
+  test('windowBars clamps offset at oldest start', v107WinClamp.start === 0 && v107WinClamp.end === 16 && v107WinClamp.offset === 24);
+  const v107WinEmpty = Kline.windowBars([], 16, 0);
+  test('windowBars handles empty arrays', v107WinEmpty.total === 0 && v107WinEmpty.bars.length === 0 && v107WinEmpty.visible === 0);
+  equal('axisPrice keeps 2 decimals below 1000', Kline.axisPrice(159.98), '159.98');
+  equal('axisPrice uses 1 decimal above 1000', Kline.axisPrice(1535.84), '1535.8');
+  equal('axisPrice abbreviates 10000+ as k', Kline.axisPrice(20000), '20.0k');
+  equal('axisPrice rejects invalid values', Kline.axisPrice(null), '');
+  equal('volumeShort uses 亿 for large volumes', Kline.volumeShort(206977735), '2.07亿');
+  equal('volumeShort uses 万 for mid volumes', Kline.volumeShort(3046100), '304.61万');
+  equal('volumeShort drops 万 below 10000', Kline.volumeShort(8500), '8500');
+  equal('volumeShort shows dash for missing volume', Kline.volumeShort(0), '—');
+
+  Net.cancel();
+  const v107MonthBars = Kline.parse(nvdaKMonthText, 'NVDA', 'month', 'NVDA.OQ').bars;
+  vm._quotes = { NVDA: Object.assign({}, quotes[0]) };
+  vm._klines = {
+    NVDA: {
+      day: { bars: nvdaKDay.bars },
+      month: { bars: v107MonthBars },
+      year: { bars: nvdaKYear.bars }
+    }
+  };
+  vm._charts = { NVDA: { data: Quote.makeChart(minute.prices, 32).data } };
+  vm.symbols = ['NVDA'];
+  vm.selected = 'NVDA';
+  vm.redUp = true;
+  vm.view = 'detail';
+  vm.showDetail = true;
+  vm.showHome = false;
+  vm.showChart = false;
+  vm._chartLevel = -1;
+  vm._chartEnd = 0;
+  vm._geo = fitGeo;
+  vm.g = fitStyles;
+  vm.applyPeriodUI('day');
+  vm.updateDetail('NVDA');
+  test('compact day chart ready before opening full mode',
+    vm.showCandleChart === true && vm.kCandles.length === 24 && vm.hasChart === false);
+
+  vm.onOpenFullChart();
+  test('tapping chart opens full chart and unmounts compact candles',
+    vm.showChart === true && vm.fullCandleChart === true && vm.fullMinuteChart === false &&
+    vm.fullCandles.length === 16 && vm.kCandles.length === 0 && vm.showCandleChart === false);
+  test('default day full chart windows 16 of 40 bars',
+    vm._chartEnd === 0 &&
+    vm.fullStartText === Kline.dateLabel('day', nvdaKDay.bars[24].date) &&
+    vm.fullEndText === Kline.dateLabel('day', nvdaKDay.bars[39].date));
+  test('full chart candles stay inside enlarged FIT plot', vm.fullCandles.length === 16 && vm.fullCandles.every(function (c) {
+    return c.wickX >= 0 && c.wickX + c.wickW <= fitGeo.fullPlotW && c.wickTop >= 0 && c.wickTop + c.wickH <= fitGeo.fullPlotH &&
+      c.bodyX >= 0 && c.bodyX + c.bodyW <= fitGeo.fullPlotW && c.bodyTop >= 0 && c.bodyTop + c.bodyH <= fitGeo.fullPlotH;
+  }));
+  test('full chart price axis rows use top/mid/low positions',
+    vm.fullAxisRows.length === 3 && vm.fullAxisRows[0].top === '0px' &&
+    vm.fullAxisRows[1].top === fitStyles.fullAxisMid && vm.fullAxisRows[2].top === fitStyles.fullAxisLow &&
+    parseFloat(vm.fullAxisRows[0].text) > parseFloat(vm.fullAxisRows[1].text) &&
+    parseFloat(vm.fullAxisRows[1].text) > parseFloat(vm.fullAxisRows[2].text));
+  test('full chart info rows show OHLC, volume and visible/total counter',
+    vm.fullInfoRows.length === 2 && vm.fullInfoRows[0].top === fitStyles.fullInfo1Y &&
+    vm.fullInfoRows[1].top === fitStyles.fullInfo2Y &&
+    vm.fullInfoRows[0].text.indexOf('开 ') === 0 && vm.fullInfoRows[0].text.indexOf('高 ') > 0 &&
+    vm.fullInfoRows[0].text.indexOf('低 ') > 0 && vm.fullInfoRows[1].text.indexOf('收 ') === 0 &&
+    vm.fullInfoRows[1].text.indexOf('量 ') > 0 && vm.fullInfoRows[1].text.indexOf('量 —') < 0 &&
+    vm.fullInfoRows[1].text.indexOf('16/40根') > 0);
+  test('full chart control buttons enable/disable by available actions',
+    vm.ctrlButtons.length === 4 && vm.ctrlButtons[0].label === '−' && vm.ctrlButtons[1].label === '+' &&
+    vm.ctrlButtons[2].label === '<' && vm.ctrlButtons[3].label === '>' &&
+    vm.zoomOutColor === '#FFFFFF' && vm.zoomInColor === '#FFFFFF' &&
+    vm.panOlderColor === '#FFFFFF' && vm.panNewerColor === '#4A4A4E' &&
+    vm.ctrlButtons[3].color === '#4A4A4E');
+
+  vm.onCtrl(0);
+  test('zoom-out control widens to 20 bars and disables at max',
+    vm.fullCandles.length === 20 && vm.fullInfoRows[1].text.indexOf('20/40根') > 0 &&
+    vm.zoomOutColor === '#4A4A4E' && vm.zoomInColor === '#FFFFFF');
+  vm.onCtrl(2);
+  test('pan-older control shifts window by half visible bars',
+    vm._chartEnd === 10 && vm.fullInfoRows[1].text.indexOf('20/40根') > 0 &&
+    vm.fullStartText === Kline.dateLabel('day', nvdaKDay.bars[10].date) &&
+    vm.fullEndText === Kline.dateLabel('day', nvdaKDay.bars[29].date) &&
+    vm.panOlderColor === '#FFFFFF' && vm.panNewerColor === '#FFFFFF');
+  vm.onCtrl(3);
+  test('pan-newer control returns to latest bars and disables',
+    vm._chartEnd === 0 && vm.panNewerColor === '#4A4A4E' &&
+    vm.fullEndText === Kline.dateLabel('day', nvdaKDay.bars[39].date));
+  vm.onCtrl(1);
+  vm.onCtrl(1);
+  vm.onCtrl(1);
+  vm.onCtrl(1);
+  test('zoom-in control clamps at 6 bars and disables',
+    vm.fullCandles.length === 6 && vm.fullInfoRows[1].text.indexOf('6/40根') > 0 &&
+    vm.zoomInColor === '#4A4A4E' && vm.zoomOutColor === '#FFFFFF');
+
+  vm.onPeriodTab(2);
+  test('period tab inside full chart switches to month', vm.period === 'month' && vm.showChart === true);
+  if (issued.length) {
+    issued[issued.length - 1].success({ code: 200, data: nvdaKMonthText });
+  }
+  test('month full chart defaults to 16 of 60 bars',
+    vm.fullCandleChart === true && vm.fullCandles.length === 16 && vm.fullMinuteChart === false &&
+    vm.fullInfoRows[1].text.indexOf('16/60根') > 0 &&
+    vm.fullStartText === Kline.dateLabel('month', v107MonthBars[44].date) &&
+    vm.fullEndText === Kline.dateLabel('month', v107MonthBars[59].date) &&
+    vm.zoomOutColor === '#FFFFFF' && vm.panOlderColor === '#FFFFFF' && vm.panNewerColor === '#4A4A4E');
+
+  vm.onPeriodTab(0);
+  test('period tab inside full chart switches to full minute line',
+    vm.period === 'minute' && vm.fullMinuteChart === true && vm.fullCandleChart === false &&
+    vm.fullCandles.length === 0 && vm.fullAxisRows.length === 0 && vm.fullInfoRows.length === 0 &&
+    vm.hasChart === false && vm.chartSets.length === 1 &&
+    vm.ctrlButtons.every(function (b) { return b.color === '#4A4A4E'; }));
+  vm.onBack();
+  test('back closes full chart, clears full arrays and restores compact minute view',
+    vm.view === 'detail' && vm.showChart === false && vm.period === 'minute' &&
+    vm.hasChart === true && vm.fullCandleChart === false && vm.fullMinuteChart === false &&
+    vm.fullCandles.length === 0 && vm.fullAxisRows.length === 0 && vm.fullInfoRows.length === 0 &&
+    vm.fullStartText === '' && vm.fullEndText === '');
   Net.cancel();
 
   const compat = require('./check-lite-compat.js');

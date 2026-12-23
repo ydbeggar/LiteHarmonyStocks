@@ -12,7 +12,7 @@ var RED = '#FF4245';
 var GREEN = '#30D158';
 var GREY = '#BFBFBF';
 var REFRESH_MS = 15000;
-var VERSION_TEXT = '轻鸿股票 v1.0.6 (1006)';
+var VERSION_TEXT = '轻鸿股票 v1.0.7 (1007)';
 var KEEP_ON_BG = '#0091FF';
 var KEEP_OFF_BG = '#1C1C1E';
 var KEEP_ON_FG = '#FFFFFF';
@@ -21,6 +21,8 @@ var PERIOD_ACTIVE_BG = '#0091FF';
 var PERIOD_IDLE_BG = '#141416';
 var PERIOD_ACTIVE_FG = '#FFFFFF';
 var PERIOD_IDLE_FG = '#8C8C8C';
+var CTRL_ON = '#FFFFFF';
+var CTRL_OFF = '#4A4A4E';
 var PERIOD_LABELS = { minute: '分时', day: '日K', month: '月K', year: '年K' };
 
 function validNumber(value) {
@@ -120,6 +122,31 @@ export default {
     },
     chartSets: [{ strokeColor: GREY, fillColor: GREY, gradient: false, data: Quote.makeChart([], 32).data }],
     detailPage: 0,
+    /* 详细看图模式（点击图表进入） */
+    showChart: false,
+    fullCandles: [],
+    fullCandleChart: false,
+    fullMinuteChart: false,
+    fullStartText: '',
+    fullEndText: '',
+    fullAxisRows: [],
+    fullInfoRows: [],
+    zoomOutColor: CTRL_OFF,
+    zoomInColor: CTRL_OFF,
+    panOlderColor: CTRL_OFF,
+    panNewerColor: CTRL_OFF,
+    periodTabs: [
+      { key: 'minute', label: '分时', bg: PERIOD_IDLE_BG, fg: PERIOD_IDLE_FG },
+      { key: 'day', label: '日K', bg: PERIOD_IDLE_BG, fg: PERIOD_IDLE_FG },
+      { key: 'month', label: '月K', bg: PERIOD_IDLE_BG, fg: PERIOD_IDLE_FG },
+      { key: 'year', label: '年K', bg: PERIOD_IDLE_BG, fg: PERIOD_IDLE_FG }
+    ],
+    ctrlButtons: [
+      { label: '−', color: CTRL_OFF },
+      { label: '+', color: CTRL_OFF },
+      { label: '<', color: CTRL_OFF },
+      { label: '>', color: CTRL_OFF }
+    ],
     ready: false,
     dot0Width: 18, dot1Width: 8, dot2Width: 8,
     dot0Left: 4, dot1Left: 9, dot2Left: 9,
@@ -153,6 +180,8 @@ export default {
     // 会触发输入法内存尖峰导致崩溃；搜索只在点按“搜索”或结果行时更新数据。
     this._query = '';
     this._results = [];
+    this._chartLevel = -1;
+    this._chartEnd = 0;
     // 只保留一份预拼好的样式字符串对象 g；蜡烛图所需的数值宽高从 g 解析，
     // 不再额外常驻 180 个数值字段的 _geo（降低 512KB Lite JS 堆占用）。
     this.g = Layout.styles(Layout.geometry(null));
@@ -247,7 +276,12 @@ export default {
     }
     if (name === 'detail') {
       this.detailPage = 0;
+      this.showChart = false;
+      this._chartLevel = -1;
+      this._chartEnd = 0;
       this.updateDots(0);
+    } else {
+      this.showChart = false;
     }
     this.applyCrown();
   },
@@ -255,7 +289,7 @@ export default {
   applyCrown() {
     Crown.applyLater(this, [
       ['homeList', this.showHome && this.hasSymbols],
-      ['detailSwiper', this.showDetail]
+      ['detailSwiper', this.showDetail && !this.showChart]
     ]);
   },
 
@@ -365,6 +399,20 @@ export default {
     this.pMonthFg = active === 'month' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
     this.pYearBg = active === 'year' ? PERIOD_ACTIVE_BG : PERIOD_IDLE_BG;
     this.pYearFg = active === 'year' ? PERIOD_ACTIVE_FG : PERIOD_IDLE_FG;
+    this.periodTabs = [
+      { key: 'minute', label: '分时', bg: this.pMinuteBg, fg: this.pMinuteFg },
+      { key: 'day', label: '日K', bg: this.pDayBg, fg: this.pDayFg },
+      { key: 'month', label: '月K', bg: this.pMonthBg, fg: this.pMonthFg },
+      { key: 'year', label: '年K', bg: this.pYearBg, fg: this.pYearFg }
+    ];
+  },
+
+  onPeriodTab(index) {
+    var tab = this.periodTabs[Number(index)];
+    if (!tab || !tab.key) {
+      return;
+    }
+    this.onPeriod(tab.key);
   },
 
   onPeriod(period) {
@@ -379,6 +427,10 @@ export default {
     }
     this.applyPeriodUI(period);
     Net.cancel();
+    if (this.showChart) {
+      this._chartLevel = -1;
+      this._chartEnd = 0;
+    }
     if (this.view === 'detail' && this.selected) {
       this.updateDetail(this.selected);
       this.refreshDetail();
@@ -588,16 +640,20 @@ export default {
     this.syncIndicatorRows();
     if (this.period === 'minute') {
       var chart = this._charts && this._charts[symbol];
-      this.hasChart = !!(chart && chart.data.length);
+      var hasMinute = !!(chart && chart.data.length);
+      this.hasChart = this.showChart ? false : hasMinute;
       this.showCandleChart = false;
       this.kCandles = [];
       this.kStartText = '';
       this.kEndText = '';
-      this.showChartMessage = !this.hasChart;
-      this.chartMessage = this.hasChart ? '' : '正在加载分时…';
-      if (this.hasChart) {
+      this.showChartMessage = !hasMinute;
+      this.chartMessage = hasMinute ? '' : '正在加载分时…';
+      if (hasMinute) {
         var color = quote && quote.ok ? changeColor(quote.change, this.redUp) : GREY;
         this.chartSets = [{ strokeColor: color, fillColor: color, gradient: false, data: chart.data }];
+      }
+      if (this.showChart) {
+        this.updateFullChart();
       }
       return;
     }
@@ -605,6 +661,18 @@ export default {
     var period = this.period;
     var cache = this._klines && this._klines[symbol] && this._klines[symbol][period];
     var bars = cache && cache.bars ? cache.bars : [];
+    var label = PERIOD_LABELS[period] || '日K';
+    if (this.showChart) {
+      // 详细看图时卸载紧凑图表（24 根蜡烛），避免两套蜡烛同时占用 Lite 512KB 堆
+      this.showCandleChart = false;
+      this.kCandles = [];
+      this.kStartText = '';
+      this.kEndText = '';
+      this.showChartMessage = bars.length === 0;
+      this.chartMessage = bars.length === 0 ? '正在加载' + label + '…' : '';
+      this.updateFullChart();
+      return;
+    }
     var spec = Kline.periodSpec(period);
     var chartW = this._geo && this._geo.chartBoxW ? this._geo.chartBoxW : parseInt(this.g && this.g.chartBoxW, 10);
     var chartH = this._geo && this._geo.chartPlotH ? this._geo.chartPlotH : parseInt(this.g && this.g.chartPlotH, 10);
@@ -614,8 +682,234 @@ export default {
     this.kStartText = this.showCandleChart ? Kline.dateLabel(period, built.firstDate) : '';
     this.kEndText = this.showCandleChart ? Kline.dateLabel(period, built.lastDate) : '';
     this.showChartMessage = !this.showCandleChart;
-    var label = PERIOD_LABELS[period] || '日K';
     this.chartMessage = this.showCandleChart ? '' : '正在加载' + label + '…';
+  },
+
+  /**
+   * 详细看图模式：按当前周期缓存生成大尺寸蜡烛、价格刻度与 OHLC 信息。
+   * 缩放档位来自 Kline.zoomLevels；翻看偏移 _chartEnd 表示右侧隐藏（更新的）根数。
+   */
+  clearFullChart(minuteOn) {
+    this.fullCandleChart = false;
+    this.fullMinuteChart = minuteOn === true;
+    this.fullCandles = [];
+    this.fullStartText = '';
+    this.fullEndText = '';
+    this.fullAxisRows = [];
+    this.fullInfoRows = [];
+    this.zoomOutColor = CTRL_OFF;
+    this.zoomInColor = CTRL_OFF;
+    this.panOlderColor = CTRL_OFF;
+    this.panNewerColor = CTRL_OFF;
+    this.syncCtrlButtons();
+  },
+
+  syncCtrlButtons() {
+    this.ctrlButtons = [
+      { label: '−', color: this.zoomOutColor },
+      { label: '+', color: this.zoomInColor },
+      { label: '<', color: this.panOlderColor },
+      { label: '>', color: this.panNewerColor }
+    ];
+  },
+
+  /**
+   * 详细看图模式：按当前周期缓存生成大尺寸蜡烛、价格刻度与 OHLC 信息。
+   * 缩放档位来自 Kline.zoomLevels；翻看偏移 _chartEnd 表示右侧隐藏（更新的）根数。
+   */
+  updateFullChart() {
+    var period = this.period;
+    if (period === 'minute') {
+      var chart = this._charts && this._charts[this.selected];
+      this.clearFullChart(!!(chart && chart.data.length));
+      return;
+    }
+    var cache = this._klines && this._klines[this.selected] && this._klines[this.selected][period];
+    var bars = cache && cache.bars ? cache.bars : [];
+    this.fullMinuteChart = false;
+    if (!bars.length) {
+      this.clearFullChart(false);
+      return;
+    }
+    var levels = Kline.zoomLevels(period);
+    var level = typeof this._chartLevel === 'number' ? this._chartLevel : -1;
+    if (level < 0 || level >= levels.length) {
+      level = Kline.defaultZoomIndex(period, bars.length);
+    }
+    var win = Kline.windowBars(bars, levels[level], this._chartEnd);
+    this._chartLevel = level;
+    this._chartEnd = win.offset;
+    var plotW = parseInt(this.g && this.g.fullPlotW, 10) || 294;
+    var plotH = parseInt(this.g && this.g.fullPlotH, 10) || 200;
+    var built = Kline.buildCandles(win.bars, plotW, plotH, this.redUp, win.visible);
+    this.fullCandles = built.candles;
+    this.fullCandleChart = built.candles.length > 0;
+    this.fullStartText = this.fullCandleChart ? Kline.dateLabel(period, built.firstDate) : '';
+    this.fullEndText = this.fullCandleChart ? Kline.dateLabel(period, built.lastDate) : '';
+    if (this.fullCandleChart) {
+      this.fullAxisRows = [
+        { top: '0px', text: Kline.axisPrice(built.max) },
+        { top: this.g.fullAxisMid, text: Kline.axisPrice((built.max + built.min) / 2) },
+        { top: this.g.fullAxisLow, text: Kline.axisPrice(built.min) }
+      ];
+    } else {
+      this.fullAxisRows = [];
+    }
+    var last = win.bars[win.bars.length - 1];
+    if (last && this.fullCandleChart) {
+      this.fullInfoRows = [
+        {
+          top: this.g.fullInfo1Y,
+          text: '开 ' + Quote.price(last.open) + '  高 ' + Quote.price(last.high) + '  低 ' + Quote.price(last.low)
+        },
+        {
+          top: this.g.fullInfo2Y,
+          text: '收 ' + Quote.price(last.close) + '  量 ' + Kline.volumeShort(last.volume) + '  ' + win.visible + '/' + win.total + '根'
+        }
+      ];
+    } else {
+      this.fullInfoRows = [];
+    }
+    var minEff = Math.min(levels[0], win.total);
+    var maxEff = Math.min(levels[levels.length - 1], win.total);
+    this.zoomInColor = win.visible > minEff ? CTRL_ON : CTRL_OFF;
+    this.zoomOutColor = win.visible < maxEff ? CTRL_ON : CTRL_OFF;
+    this.panOlderColor = win.start > 0 ? CTRL_ON : CTRL_OFF;
+    this.panNewerColor = win.end < win.total ? CTRL_ON : CTRL_OFF;
+    this.syncCtrlButtons();
+  },
+
+  onCtrl(index) {
+    var i = Number(index);
+    if (i === 0) {
+      this.onZoomOut();
+    } else if (i === 1) {
+      this.onZoomIn();
+    } else if (i === 2) {
+      this.onPanOlder();
+    } else if (i === 3) {
+      this.onPanNewer();
+    }
+  },
+
+  onOpenFullChart() {
+    if (this.view !== 'detail' || this.showChart) {
+      return;
+    }
+    this.showChart = true;
+    this._chartLevel = -1;
+    this._chartEnd = 0;
+    // 卸载紧凑图表数据，详细图复用同一份 512KB 堆
+    this.hasChart = false;
+    this.showCandleChart = false;
+    this.kCandles = [];
+    this.kStartText = '';
+    this.kEndText = '';
+    this.updateFullChart();
+    this.applyCrown();
+  },
+
+  onCloseChart() {
+    if (!this.showChart) {
+      return;
+    }
+    this.showChart = false;
+    this.clearFullChart(false);
+    this.fullStartText = '';
+    this.fullEndText = '';
+    if (this.selected) {
+      this.updateDetail(this.selected);
+    }
+    this.applyCrown();
+  },
+
+  stepZoom(direction) {
+    if (this.view !== 'detail' || this.showChart !== true || this.period === 'minute') {
+      return;
+    }
+    var cache = this._klines && this._klines[this.selected] && this._klines[this.selected][this.period];
+    var bars = cache && cache.bars ? cache.bars : [];
+    var total = bars.length;
+    if (!total) {
+      return;
+    }
+    var levels = Kline.zoomLevels(this.period);
+    var idx = this._chartLevel;
+    if (idx < 0 || idx >= levels.length) {
+      idx = Kline.defaultZoomIndex(this.period, total);
+    }
+    var cur = Math.min(levels[idx], total);
+    var next = idx;
+    if (direction > 0) {
+      next = idx + 1;
+      while (next < levels.length && Math.min(levels[next], total) <= cur) {
+        next += 1;
+      }
+      if (next >= levels.length) {
+        return;
+      }
+    } else {
+      next = idx - 1;
+      while (next >= 0 && Math.min(levels[next], total) >= cur) {
+        next -= 1;
+      }
+      if (next < 0) {
+        return;
+      }
+    }
+    this._chartLevel = next;
+    this.updateFullChart();
+  },
+
+  onZoomOut() {
+    this.stepZoom(1);
+  },
+
+  onZoomIn() {
+    this.stepZoom(-1);
+  },
+
+  panChart(direction) {
+    if (this.view !== 'detail' || this.showChart !== true || this.period === 'minute') {
+      return;
+    }
+    var cache = this._klines && this._klines[this.selected] && this._klines[this.selected][this.period];
+    var bars = cache && cache.bars ? cache.bars : [];
+    var total = bars.length;
+    if (!total) {
+      return;
+    }
+    var levels = Kline.zoomLevels(this.period);
+    var idx = this._chartLevel;
+    if (idx < 0 || idx >= levels.length) {
+      idx = Kline.defaultZoomIndex(this.period, total);
+    }
+    var visible = Math.min(levels[idx], total);
+    var step = Math.floor(visible / 2);
+    if (step < 1) {
+      step = 1;
+    }
+    var maxOffset = total - visible;
+    var next = this._chartEnd + (direction > 0 ? step : -step);
+    if (next < 0) {
+      next = 0;
+    }
+    if (next > maxOffset) {
+      next = maxOffset;
+    }
+    if (next === this._chartEnd) {
+      return;
+    }
+    this._chartEnd = next;
+    this.updateFullChart();
+  },
+
+  onPanOlder() {
+    this.panChart(1);
+  },
+
+  onPanNewer() {
+    this.panChart(-1);
   },
 
   onDetailChange(event) {
@@ -643,6 +937,10 @@ export default {
   },
 
   onBack() {
+    if (this.showChart) {
+      this.onCloseChart();
+      return;
+    }
     if (this.view === 'home') {
       return;
     }

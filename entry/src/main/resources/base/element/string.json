@@ -14,7 +14,7 @@
     },
     {
       "name": "app_desc",
-      "value": "A股、港股、美股自选行情，支持分时与日K/月K/年K，适配 FIT 方屏与 GT 系列圆屏"
+      "value": "A股、港股、美股自选行情，支持分时与日K/月K/年K、详细看图模式，适配 FIT 方屏与 GT 系列圆屏"
     },
     {
       "name": "reqPermissions",

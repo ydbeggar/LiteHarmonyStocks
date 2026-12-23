@@ -44,7 +44,7 @@
     </stack>
 
     <stack class="view" style="width: {{g.viewW}}; height: {{g.viewH}};" elif="{{showDetail}}">
-        <swiper class="detail-swiper" style="width: {{g.viewW}}; height: {{g.viewH}};" vertical="true" loop="false" duration="180" indicator="false"
+        <swiper class="detail-swiper" if="{{!showChart}}" style="width: {{g.viewW}}; height: {{g.viewH}};" vertical="true" loop="false" duration="180" indicator="false"
                 index="{{detailPage}}" ref="detailSwiper" id="detailSwiper" onchange="onDetailChange">
             <stack class="detail-page" style="width: {{g.viewW}}; height: {{g.viewH}};">
                 <text class="detail-price" style="left: {{g.detailPriceX}}; top: {{g.detailPriceY}}; width: {{g.detailPriceW}}; height: {{g.detailPriceH}}; font-size: {{g.detailPriceFs}}; line-height: {{g.detailPriceLh}};">{{priceText}}</text>
@@ -52,24 +52,15 @@
                 <text class="detail-change" style="left: {{g.detailChangeX}}; top: {{g.detailChangeY}}; width: {{g.detailChangeW}}; height: {{g.detailChangeH}}; font-size: {{g.detailChangeFs}}; line-height: {{g.detailChangeLh}}; color: {{changeColor}};">{{changeText}}</text>
 
                 <div class="period-row" style="left: {{g.periodX}}; top: {{g.periodY}}; width: {{g.periodW}}; height: {{g.periodH}};">
-                    <div class="period-tab" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{pMinuteBg}};" onclick="onPeriod('minute')">
-                        <text class="period-text" style="width: {{g.tabW}}; height: {{g.tabH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{pMinuteFg}};">分时</text>
-                    </div>
-                    <div class="period-tab" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{pDayBg}};" onclick="onPeriod('day')">
-                        <text class="period-text" style="width: {{g.tabW}}; height: {{g.tabH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{pDayFg}};">日K</text>
-                    </div>
-                    <div class="period-tab" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{pMonthBg}};" onclick="onPeriod('month')">
-                        <text class="period-text" style="width: {{g.tabW}}; height: {{g.tabH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{pMonthFg}};">月K</text>
-                    </div>
-                    <div class="period-tab" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{pYearBg}};" onclick="onPeriod('year')">
-                        <text class="period-text" style="width: {{g.tabW}}; height: {{g.tabH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{pYearFg}};">年K</text>
-                    </div>
+                    <stack class="period-tab" for="{{(index, tab) in periodTabs}}" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{tab.bg}};" onclick="onPeriodTab(index)">
+                        <text class="period-text" style="left: 0px; top: {{g.tabTextTop}}; width: {{g.tabW}}; height: {{g.tabTextH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{tab.fg}};">{{tab.label}}</text>
+                    </stack>
                 </div>
 
                 <stack if="{{detailPage === 0}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
-                    <stack class="chart-box" style="left: {{g.chartBoxX}}; top: {{g.chartBoxY}}; width: {{g.chartBoxW}}; height: {{g.chartBoxH}};">
-                        <chart class="line-chart" style="width: {{g.chartBoxW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
-                        <stack class="k-chart" style="width: {{g.chartBoxW}}; height: {{g.chartPlotH}};" if="{{showCandleChart}}">
+                    <stack class="chart-box" onclick="onOpenFullChart" style="left: {{g.chartBoxX}}; top: {{g.chartBoxY}}; width: {{g.chartBoxW}}; height: {{g.chartBoxH}};">
+                        <chart class="line-chart" onclick="onOpenFullChart" style="width: {{g.chartBoxW}}; height: {{g.chartBoxH}};" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{hasChart}}"></chart>
+                        <stack class="k-chart" onclick="onOpenFullChart" style="width: {{g.chartBoxW}}; height: {{g.chartPlotH}};" if="{{showCandleChart}}">
                             <div class="k-wick" for="{{(index, c) in kCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
                             <div class="k-body" for="{{(index, c) in kCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
                         </stack>
@@ -100,14 +91,48 @@
                 </stack>
             </stack>
         </swiper>
+
+        <stack class="pager-slot pager-0" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager0X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot0Left}}px; width: {{dot0Width}}px; background-color: {{dot0Color}};"></div></stack>
+        <stack class="pager-slot pager-1" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager1X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot1Left}}px; width: {{dot1Width}}px; background-color: {{dot1Color}};"></div></stack>
+        <stack class="pager-slot pager-2" if="{{!showChart}}" style="top: {{g.pagerY}}; left: {{g.pager2X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot2Left}}px; width: {{dot2Width}}px; background-color: {{dot2Color}};"></div></stack>
+
+        <!-- 详细看图模式：大尺寸 K 线 + 价格刻度 + OHLC 信息 + 周期/缩放/翻看控件；标题与返回复用下方共享导航 -->
+        <stack class="full-chart" if="{{showChart}}" style="width: {{g.viewW}}; height: {{g.viewH}};">
+            <stack class="full-chart-box" style="left: {{g.chartBoxX}}; top: {{g.fullChartY}}; width: {{g.chartBoxW}}; height: {{g.fullChartH}};">
+                <div class="full-grid" style="left: 0px; top: 0px; width: {{g.fullPlotW}}; height: 1px;"></div>
+                <div class="full-grid" style="left: 0px; top: {{g.fullGridMidY}}; width: {{g.fullPlotW}}; height: 1px;"></div>
+                <div class="full-grid" style="left: 0px; top: {{g.fullPlotBottomY}}; width: {{g.fullPlotW}}; height: 1px;"></div>
+                <stack class="full-k-chart" if="{{fullCandleChart}}" style="width: {{g.fullPlotW}}; height: {{g.fullPlotH}};">
+                    <div class="k-wick" for="{{(index, c) in fullCandles}}" style="left: {{c.wickX}}px; top: {{c.wickTop}}px; width: {{c.wickW}}px; height: {{c.wickH}}px; background-color: {{c.color}};"></div>
+                    <div class="k-body" for="{{(index, c) in fullCandles}}" style="left: {{c.bodyX}}px; top: {{c.bodyTop}}px; width: {{c.bodyW}}px; height: {{c.bodyH}}px; background-color: {{c.color}};"></div>
+                </stack>
+                <chart class="full-line-chart" type="line" options="{{chartOptions}}" datasets="{{chartSets}}" if="{{fullMinuteChart}}" style="width: {{g.fullPlotW}}; height: {{g.fullPlotH}};"></chart>
+                <text class="full-axis" for="{{(index, row) in fullAxisRows}}" style="left: {{g.fullAxisX}}; top: {{row.top}}; width: {{g.fullAxisW}}; height: {{g.fullAxisH}}; font-size: {{g.fullAxisFs}}; line-height: {{g.fullAxisLh}};">{{row.text}}</text>
+                <text class="chart-message" if="{{showChartMessage}}" style="left: {{g.chartMsgX}}; top: {{g.chartMsgY}}; width: {{g.chartBoxW}}; height: {{g.chartMsgH}}; font-size: {{g.chartMsgFs}}; line-height: {{g.chartMsgLh}};">{{chartMessage}}</text>
+            </stack>
+
+            <text class="k-date k-date-left" if="{{fullCandleChart}}" style="left: {{g.chartBoxX}}; top: {{g.fullDateY}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{fullStartText}}</text>
+            <text class="k-date k-date-right" if="{{fullCandleChart}}" style="left: {{g.chartBoxX}}; top: {{g.fullDateY}}; width: {{g.chartBoxW}}; height: {{g.kDateH}}; font-size: {{g.kDateFs}}; line-height: {{g.kDateLh}};">{{fullEndText}}</text>
+
+            <text class="full-info" for="{{(index, row) in fullInfoRows}}" style="left: {{g.chartBoxX}}; top: {{row.top}}; width: {{g.chartBoxW}}; height: {{g.fullInfoH}}; font-size: {{g.fullInfoFs}}; line-height: {{g.fullInfoLh}};">{{row.text}}</text>
+
+            <div class="period-row full-period-row" style="left: {{g.periodX}}; top: {{g.fullPeriodY}}; width: {{g.periodW}}; height: {{g.periodH}};">
+                <stack class="period-tab" for="{{(index, tab) in periodTabs}}" style="width: {{g.tabW}}; height: {{g.tabH}}; border-radius: {{g.tabR}}; background-color: {{tab.bg}};" onclick="onPeriodTab(index)">
+                    <text class="period-text" style="left: 0px; top: {{g.tabTextTop}}; width: {{g.tabW}}; height: {{g.tabTextH}}; font-size: {{g.tabFs}}; line-height: {{g.tabLh}}; color: {{tab.fg}};">{{tab.label}}</text>
+                </stack>
+            </div>
+
+            <div class="ctrl-row" if="{{fullCandleChart}}" style="left: {{g.ctrlX}}; top: {{g.ctrlY}}; width: {{g.ctrlW}}; height: {{g.ctrlH}};">
+                <stack class="ctrl-btn" for="{{(index, btn) in ctrlButtons}}" style="width: {{g.ctrlBtnW}}; height: {{g.ctrlBtnH}}; border-radius: {{g.ctrlBtnR}};" onclick="onCtrl(index)">
+                    <text class="ctrl-text" style="left: 0px; top: {{g.ctrlBtnTextTop}}; width: {{g.ctrlBtnW}}; height: {{g.ctrlBtnTextH}}; font-size: {{g.ctrlBtnFs}}; line-height: {{g.ctrlBtnLh}}; color: {{btn.color}};">{{btn.label}}</text>
+                </stack>
+            </div>
+        </stack>
+
         <stack class="nav-hot" onclick="onBack" style="left: {{g.navX}}; top: {{g.navY}}; width: {{g.navW}}; height: {{g.navH}};">
             <stack class="nav-disc" style="left: {{g.navDiscInset}}; top: {{g.navDiscInset}}; width: {{g.navDiscSize}}; height: {{g.navDiscSize}}; border-radius: {{g.navDiscRadius}};"><image class="nav-icon" style="left: {{g.navIconInset}}; top: {{g.navIconInset}}; width: {{g.navIconSize}}; height: {{g.navIconSize}};" src="/common/ic_back.png"></image></stack>
         </stack>
         <text class="nav-title" style="left: {{g.navTitleX}}; top: {{g.navTitleY}}; width: {{g.navTitleW}}; height: {{g.navTitleH}}; font-size: {{g.navTitleFs}}; line-height: {{g.navTitleLh}};">{{detailSymbol}}</text>
-
-        <stack class="pager-slot pager-0" style="top: {{g.pagerY}}; left: {{g.pager0X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot0Left}}px; width: {{dot0Width}}px; background-color: {{dot0Color}};"></div></stack>
-        <stack class="pager-slot pager-1" style="top: {{g.pagerY}}; left: {{g.pager1X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot1Left}}px; width: {{dot1Width}}px; background-color: {{dot1Color}};"></div></stack>
-        <stack class="pager-slot pager-2" style="top: {{g.pagerY}}; left: {{g.pager2X}}; width: {{g.pagerSlotW}}; height: {{g.pagerSlotH}};"><div class="pager-dot" style="left: {{dot2Left}}px; width: {{dot2Width}}px; background-color: {{dot2Color}};"></div></stack>
     </stack>
 
     <stack class="view" style="width: {{g.viewW}}; height: {{g.viewH}};" elif="{{showSettings}}">
