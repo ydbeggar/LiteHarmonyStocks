@@ -1,29 +1,29 @@
-轻鸿股票 1.1.0（versionCode 1100）· 全量控件文字居中修复
+轻鸿股票 1.1.1（versionCode 1101）· API 10 基线 + 低 fetch 性能优化
 
-0. 1.1.0 更新（相对 1.0.10，真机截图反馈修复）
+0. 1.1.1 更新（相对 1.1.0）
 
-1. 首页空状态“添加股票”按钮文字偏上
-   - 旧实现为 <div class="primary-button empty-add"><text class="primary-text">添加股票</text></div>，
-     文字缺少 left/top 绝对定位，真机不按父容器居中。
-   - 修复：改为 <stack class="primary-button empty-add"> 背景 + 绝对定位文字：
-     FIT 408×480：按钮 352×96 r48；primary-text left 0 / top 27 / 352×42 / 32px / 行高 42。
-     GT 466×466：按钮 260×68 r34；primary-text left 0 / top 18 / 260×32 / 24px / 行高 32。
+1. API 兼容基线降到 API 10
+   - build-profile.json5 / build-profile.example.json5：compatibleSdkVersion 由 6.1.0(23) 改为 4.0.0(10)，
+     targetSdkVersion 保持 6.1.0(23)。
+   - entry/src/main/config.json：app.apiVersion.compatible=40000010、target=60100023。
+   - 最终 HAP 内 config.json 同上；assets/js/MainAbility/manifest.json 的 minPlatformVersion=10。
+   - 仅适配 408×480（rect）与 466×466（circle），distroFilter 保持不变。
+   - 全部业务代码保持纯 ES5、零正则字面量；@system.storage 单值仍严格 <128 字节。
 
-2. 添加页“搜索”按钮文字不居中
-   - 旧实现为 <div class="search-button"><text class="search-text">搜索</text></div>，同样缺少绝对定位。
-   - 修复：改为 <stack class="search-button"> 背景 + 绝对定位文字：
-     FIT 408×480：按钮 (284,112,96×76) r38；search-text left 0 / top 19 / 96×38 / 30px / 行高 38。
-     GT 466×466：按钮 (291,112,86×62) r31；search-text left 0 / top 15 / 86×32 / 24px / 行高 32。
+2. 针对极低 fetch 性能设备的优化
+   - Net 慢网检测：单次 fetch 耗时 >=4 秒进入慢网模式；距上次请求完成不足一个轮询周期（15 秒）时，
+     自动轮询跳过本轮，避免连续阻塞；手动点按刷新、进入详情、点按周期胶囊强制请求不受节流影响。
+   - 跨页轻量报价交接：首页点击股票时把报价压缩为 11 段 ASCII（约 80–100 字节，严格 <128 字节）
+     写入 @system.storage 的 ws_active_quote；详情页首帧先显示缓存报价再请求 K 线；若请求失败，
+     状态行提示“连接失败 · 保留缓存报价”。
+   - 详情周期缓存：日K/分时缓存 8 秒、月K/年K 缓存 5 分钟；切换周期优先复用新鲜缓存，
+     过期先显示旧图并后台更新；重按当前周期强制刷新；月K/年K 仍不自动轮询。
+   - K 线请求载荷减半：日K/月K 由 60 根改为 30 根（仍展示最近 24 根）；年K 由 240 根月K改为 132 根
+     （仍按自然年聚合展示最近 10 年）；清理详细看图模式残留死代码。
+   - 请求超时放宽：分时/日K/月K 20 秒，年K 25 秒；失败保留旧数据并提示。
 
-3. 全量控件审计与统一
-   - 首页状态胶囊、详情“取消订阅”、周期胶囊、8 个页面所有圆钮图标已复核；带文字的控件全部采用
-     “stack 背景 + 绝对定位 text，top = (容器高 − 文字行高) / 2，left 0，宽度 = 容器宽，text-align center”。
-   - 设置页屏幕常亮“开/关”胶囊同步由 flex 居中改为绝对定位文字（FIT 82×52 / top 9；GT 62×40 / top 6）。
-   - 圆屏添加结果行 60px 卡片内三列文字重新配平：symbol top 14 h32，name/badge top 16 h28。
-   - 新增 8 项 smoke 静态回归断言：HML 不允许 div 文本控件、CSS 必须包含对应居中绝对定位值。
-
-4. 版本号
-   - AppScope、config.json、设置页版本行统一升至 1.1.0 / 1100；设置页显示“轻鸿股票 v1.1.0 (1100)”。
+3. 版本号
+   - AppScope、config.json、设置页版本行统一升至 1.1.1 / 1101；设置页显示“轻鸿股票 v1.1.1 (1101)”。
 
 二、主要功能
 
@@ -31,59 +31,61 @@
 - 仅适配 HUAWEI WATCH FIT 5 Pro 408×480（rect）与 HUAWEI WATCH GT 466×466（circle）；不含 454/390。
 - 三市场自选：美股（NVDA，USD，ET，延迟行情标注）、港股（HK00700，可输 700，HKD，香港时间）、
   A 股（SH600519 / SZ000001 / SZ300750，可输 6 位数字，CNY，北京时间）；腾讯 qt.gtimg.cn 批量报价 +
-  usMinute / hkMinute / minute 分时；腾讯前复权 K 线（日K/月K 60 根，年K由 240 根月K按自然年聚合）。
+  usMinute / hkMinute / minute 分时；腾讯前复权 K 线（日K/月K 30 根，年K由 132 根月K按自然年聚合）。
 - 自选最多 6 只，默认 NVDA/AAPL/TSLA，前台每 15 秒刷新，@system.storage 持久化。
 - 详情三页（报价与图表 / 日内数据 / 更多指标）；周期切换 分时 / 日K / 月K / 年K；紧凑图表，无详细看图模式。
+- 全部控件文字居中：stack 背景 + 绝对定位 text，top=(容器高−文字行高)/2；覆盖状态胶囊、取消订阅、
+  周期胶囊、空状态“添加股票”、搜索、设置“开/关”、圆屏结果行与圆钮图标。
 - 设置页：红涨绿跌 / 绿涨红跌切换；屏幕常亮开/关（@system.brightness.setKeepScreenOn，默认开）；
-  版本行“轻鸿股票 v1.1.0 (1100)”、作者行、三行数据来源与风险声明。
+  版本行“轻鸿股票 v1.1.1 (1101)”、作者行、三行数据来源与风险声明。
 - 添加股票：input 首帧常驻且无 value 绑定，内建输入法按代码 / 英文缩写 / 中文名搜索；目录 274 条。
 
 三、安装包（未签名，需自行签名）
 
-- 桌面：轻鸿股票-v1.1.0-unsigned-final.app
-        轻鸿股票-v1.1.0-unsigned-final.hap
+- 桌面：轻鸿股票-v1.1.1-unsigned-final.app
+        轻鸿股票-v1.1.1-unsigned-final.hap
         应用图标.png（1024×1024，沿用 1.0.5 设计）
 - SHA256：
-  app  82DFDB98B527B7579DD71042B6641F8569CB33B5DA13881185582495E5EC77A5（107,214 B）
-  hap  334FE7D747E5330C85CC755515E56F440A722AD990A80D218E6D396CA81E1287（115,750 B）
+  app  163DEB025645509AB38543981E71047B4C737F9684FEE8ED5CC9E5444AA742BE（108,263 B）
+  hap  31434FCE3E9A5E6EE93ECA07FA56632359BD596AF250942B2A6265A53E71FDF1（118,695 B）
 - 最终 HAP 为 BIN-only：22 条目 / 0 PNG / 0 .bc；hvigor 原始 HAP 8/8 页 JS < 48KB 且 8/8 页 .bc 转换成功。
-- 安装建议：先卸载手表上旧版轻鸿股票，再对 v1.1.0 包自行签名并安装（versionCode 1100）。
+- 安装建议：先卸载手表上旧版轻鸿股票，再对 v1.1.1 包自行签名并安装（versionCode 1101）。
 
 四、验证结果
 
-- smoke 测试：286 passed, 0 failed。
-- 完整构建 tools\build.ps1：通过；hvigor release 成功；原始 HAP 最大页面 JS 45,999 B（<48KB）；
-  最终 BIN-only HAP 22 条目 / 0 PNG / 0 .bc；Lite 兼容性扫描通过。
+- smoke 测试：300 passed, 0 failed（含 API 10 配置、brief 报价长度/往返、Net 慢网节流、Market 超时与请求条数、
+  详情周期缓存复用/过期强制刷新、设置页版本等回归）。
+- 完整构建 tools\build.ps1：通过；hvigor release 26 tasks；原始 HAP 最大页面 JS 47,042 B（<48KB）；
+  最终 BIN-only HAP 22 条目 / 0 PNG / 0 .bc；Lite 兼容性扫描 9 个 JS 文件通过；
+  verify-build 校验 API compatible=40000010 / target=60100023 / minPlatformVersion=10 与版本 1101/1.1.1 通过。
 - 无头模拟器（-hs 524288，最终 HAP）：
-  FIT 408×480：空状态首页（添加股票居中）、正常首页、添加页（搜索居中）、设置页（开/关 + v1.1.0）、
-  详情第 3 页、日K、AAPL 第 3 页正常；
-  GT 466×466：空状态首页、正常首页、添加页、设置页、详情第 3 页、日K 正常；全部 errlines=0。
-- 像素测量：FIT 空状态“添加股票”文字中心与按钮中心垂直偏差 0px；
-  FIT 添加页“搜索”文字中心与按钮中心垂直偏差 0px、水平偏差 0.5px；
-  GT 466 同类控件及设置页“开/关”目视与像素测量居中。
+  FIT 408×480：正常首页、日K、分时、月K、年K、详情第 3 页、设置页（v1.1.1 (1101)）、添加页正常；
+  GT 466×466：首页、日K、设置页、添加页正常；全部 errlines=0。
+  详情抓帧使用带当前时间戳 at 的缓存样本验证新鲜缓存路径无需网络即可渲染。
 
 五、功能与行情口径
 
 - 行情与 K 线数据来自腾讯财经公开接口，可能有延迟、限流、变更或不可用；
   美股返回 delay 标记时显示“延迟行情”；数据仅供参考，不构成任何投资建议；不承诺交易所直连实时行情或 SLA。
+- API 10 真机兼容性（设备信息获取、常亮、跨页状态）与低 fetch 性能设备网络表现需用户自行签名安装后复验。
 
 六、重新构建与复跑测试
 
 工程位于 C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks（ASCII 路径）。
 运行 tools\build.cmd（或 pwsh -ExecutionPolicy Bypass -File tools\build.ps1）：
 smoke → hvigor release assembleHap → 原始 HAP <48KB 与 .bc 校验 → pack-app → verify-build（含 Lite 兼容性检查）。
-- node tools\smoke.js              预期 286 passed, 0 failed
+- node tools\smoke.js              预期 300 passed, 0 failed
 - node tools\check-lite-compat.js  预期通过
 
 七、主要目录
 
 entry/src/main/js/MainAbility/pages/index,detail,add,settings        FIT 408×480 静态页面（HML/CSS/JS）
 entry/src/main/js/MainAbility/pages/index_r,detail_r,add_r,settings_r  GT 466×466 静态页面（HML/CSS/JS）
-entry/src/main/js/MainAbility/common   session.js、market.js、nav.js、layout.js、store.js、quote.js、kline.js 等
+entry/src/main/js/MainAbility/common   session.js、market.js、nav.js、layout.js、store.js、quote.js、kline.js、net.js 等
 tools/fixtures                          美股/港股/A股报价、分时与日/月K真实响应样本
 tools                                   构建、打包、兼容性检查、测试、抓帧、发布图标生成工具
-docs/design-spec.md                     设计与安全区评审规格（含 1.1.0 章节）
-docs/v1.1.0.md                          v1.1.0 变更、居中审计与验收记录
+docs/design-spec.md                     设计与安全区评审规格（含 1.1.1 章节）
+docs/v1.1.1.md                          v1.1.1 API 10 基线、低 fetch 优化与验收记录
 
 应用名称：轻鸿股票
 应用包名：com.liteharmony.stocks

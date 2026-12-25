@@ -7,7 +7,7 @@
       {
         "name": "default",
         "targetSdkVersion": "6.1.0(23)",
-        "compatibleSdkVersion": "6.1.0(23)",
+        "compatibleSdkVersion": "4.0.0(10)",
         "runtimeOS": "HarmonyOS",
         "buildOption": {
           "strictMode": {

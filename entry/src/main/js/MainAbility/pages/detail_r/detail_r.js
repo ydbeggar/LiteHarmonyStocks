@@ -12,6 +12,9 @@ import Nav from '../../common/nav.js';
 import Fmt from '../../common/format.js';
 
 var REFRESH_MS = 15000;
+/* 周期切换缓存复用：日K/分时 8 秒内不重复下载；月K/年K 5 分钟内复用，重按当前周期强制刷新。 */
+var CACHE_FRESH_MS = 8000;
+var LONG_CACHE_MS = 300000;
 var PERIOD_LABELS = { minute: '分时', day: '日K', month: '月K', year: '年K' };
 var PERIOD_ACTIVE_BG = '#0091FF';
 var PERIOD_ACTIVE_FG = '#FFFFFF';
@@ -19,6 +22,10 @@ var PERIOD_IDLE_BG = '#1C1C1E';
 var PERIOD_IDLE_FG = '#B3B3B8';
 var RED = '#FF4245';
 var GREY = '#BFBFBF';
+
+function nowMs() {
+  return new Date().getTime();
+}
 
 export default {
   data: {
@@ -111,10 +118,17 @@ export default {
       this.bindSymbol(existing);
     } else {
       // 多页运行时彼此独立：首页已把点击的标的写入 ws_active_symbol，不能用默认列表首项兜底
-      Store.loadActiveSymbol(function (saved) {
-        var next = saved ? String(saved).toUpperCase() : '';
+      Store.loadActiveSymbol(function (saved, cachedRaw) {
+        var hasSaved = !!(saved && String(saved));
+        var next = hasSaved ? String(saved).toUpperCase() : '';
         if (!next && that._state.symbols.length) {
           next = that._state.symbols[0];
+        }
+        if (hasSaved && next && cachedRaw) {
+          var cachedQuote = Quote.unpackBrief(cachedRaw, next);
+          if (cachedQuote && cachedQuote.ok) {
+            Session.rememberQuote(next, cachedQuote);
+          }
         }
         that.bindSymbol(next);
       });
@@ -140,9 +154,8 @@ export default {
     this.updateDetail(this.symbol);
     this._symbolReady = true;
     this.maybeReady();
-    if (this._active && this.period !== 'month' && this.period !== 'year') {
-      Net.cancel();
-      this.refreshDetail();
+    if (this._active) {
+      this.refreshDetail(true);
     }
   },
 
@@ -158,8 +171,12 @@ export default {
     Screen.apply(this._state.keepOn);
     if (this.symbol) {
       if (this.period !== 'month' && this.period !== 'year') {
-        Net.cancel();
-        this.refreshDetail();
+        // 进入详情属用户主动操作：缓存新鲜直接复用，否则立即请求，不受慢网自动轮询节流影响
+        if (this.periodCacheFresh(this.period)) {
+          this.sourceText = '已显示缓存';
+        } else {
+          this.refreshDetail(true);
+        }
       }
     }
     this.startAuto();
@@ -236,26 +253,47 @@ export default {
     this._state.detail.period = next;
     if (next === this.period) {
       if (this._active) {
-        this.refreshDetail();
+        this.refreshDetail(true);
       }
       return;
     }
     this.applyPeriodUI(next);
     Net.cancel();
-    var hasQuotes = false;
-    if (next === 'minute') {
-      hasQuotes = !!(this._state.detail.chart && this._state.detail.chart.data.length);
-    } else {
-      var cache = this._state.detail.klines[next];
-      hasQuotes = !!(cache && cache.bars && cache.bars.length);
-    }
+    var hasQuotes = this.hasPeriodCache(next);
     this.updateDetail(this.symbol);
+    if (hasQuotes && this.periodCacheFresh(next)) {
+      this.sourceText = '已显示缓存';
+      return;
+    }
     if (hasQuotes) {
       this.sourceText = '已显示缓存 · 正在后台更新';
     }
     if (this._active) {
-      this.refreshDetail();
+      this.refreshDetail(true);
     }
+  },
+
+  hasPeriodCache(period) {
+    var st = this._state;
+    if (period === 'minute') {
+      var chart = st.detail.chart;
+      return !!(chart && chart.data && chart.data.length);
+    }
+    var cache = st.detail.klines[period];
+    return !!(cache && cache.bars && cache.bars.length);
+  },
+
+  periodCacheFresh(period) {
+    if (!this.hasPeriodCache(period)) {
+      return false;
+    }
+    var st = this._state;
+    var at = period === 'minute' ? (st.detail.chart ? st.detail.chart.at : 0) : (st.detail.klines[period] ? st.detail.klines[period].at : 0);
+    if (typeof at !== 'number' || !at) {
+      return false;
+    }
+    var ttl = (period === 'month' || period === 'year') ? LONG_CACHE_MS : CACHE_FRESH_MS;
+    return (nowMs() - at) < ttl;
   },
 
   refresh() {
@@ -265,12 +303,19 @@ export default {
     if (this.period === 'month' || this.period === 'year') {
       return;
     }
-    this.refreshDetail();
+    this.refreshDetail(false);
   },
 
-  refreshDetail() {
+  refreshDetail(force) {
     var symbol = this.symbol;
     if (!symbol || Net.isBusy()) {
+      return;
+    }
+    if (force !== true && this.periodCacheFresh(this.period)) {
+      this.sourceText = '已显示缓存';
+      return;
+    }
+    if (force !== true && Net.autoBlocked(REFRESH_MS)) {
       return;
     }
     var quote = Market.currentQuote(symbol);
@@ -322,7 +367,7 @@ export default {
   detailFailed() {
     var quote = Market.currentQuote(this.symbol);
     if (quote && quote.ok) {
-      this.sourceText = '刷新失败 · 保留 ' + Quote.quoteTime(quote);
+      this.sourceText = quote.cached ? '连接失败 · 保留缓存报价' : ('刷新失败 · 保留 ' + Quote.quoteTime(quote));
     } else {
       this.sourceText = '连接失败 · 自动重试';
     }

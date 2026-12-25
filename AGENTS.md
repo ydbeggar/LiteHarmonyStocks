@@ -1,15 +1,15 @@
 # AGENTS.md — 轻鸿股票（工程目录 WristStocks）
 
-纯 JS `liteWearable` 应用，仅适配 **HUAWEI WATCH FIT 5 Pro 方屏 408×480** 与 **HUAWEI WATCH GT 圆屏 466×466**（不再含 454/390）。API 23+，仅深色。
+纯 JS `liteWearable` 应用，仅适配 **HUAWEI WATCH FIT 5 Pro 方屏 408×480** 与 **HUAWEI WATCH GT 圆屏 466×466**（不再含 454/390）。兼容基线 **API 10**（`4.0.0(10)`）/ 目标 API 23，仅深色。
 应用显示名称 `轻鸿股票`，包名 `com.liteharmony.stocks`，vendor `liteharmony`，作者 豚鼠；
-当前版本 **1.1.0（versionCode 1100）**。
+当前版本 **1.1.1（versionCode 1101）**。
 
 ## 工程位置与构建
 
 - 工作副本：`C:\Users\Administrator\Documents\DevEcoStudioProjects\WristStocks`（目录名沿用旧代号；hvigor 拒绝中文路径）。
 - 构建：`pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1`
   依次执行 smoke → hvigor release `assembleHap` → 原始 HAP 校验（8 页 JS `<48KB` 且 8 页 `.bc` 存在）→ `pack-app.ps1` → `verify-build.ps1`。
-- 最终未签名产物：`dist\unsigned\轻鸿股票-v1.1.0-unsigned-final.app` / `.hap`（BIN-only，22 条目、0 PNG、0 `.bc`）。
+- 最终未签名产物：`dist\unsigned\轻鸿股票-v1.1.1-unsigned-final.app` / `.hap`（BIN-only，22 条目、0 PNG、0 `.bc`）。
 - 发布图标：`python tools\gen_release_icon.py <输出路径>` 生成 1024×1024 `应用图标.png`（沿用 1.0.5 设计）。
 - node：`C:\Program Files\Huawei\DevEco Studio\tools\node\node.exe`；工具链 DevEco Studio 26.0.1.450 / SDK 26.0.1.130 / hvigor 6.26.22。
 - Git：`origin=https://github.com/ydbeggar/LiteHarmonyStocks.git`；`.sign/` 禁止提交（已在 `.gitignore`）。本机 7897 代理经常未监听，直连推送失败时重试或临时 `-c http.proxy=<可用端口>`。
@@ -19,13 +19,13 @@
 1. **禁止正则字面量**：`/.../` 会让整页 `Eval JS file failed` → 黑屏。`String.prototype.trim` 也用逐字符实现替代（`common/quote.js` 的 `isBlank/trimBlank`）。
 2. **纯 ES5**：只用 `var`/`function`，不用箭头函数、模板字符串、`const/let/class`、Promise/async。
 3. **防回归**：`tools/check-lite-compat.js` 扫描源码与最终 HAP 内 JS；smoke 与 verify-build 已接入。
-4. **单页 JS < 48KB（v1.0.9 安装“转换BC文件失败”的根因，v1.0.10+ 保持）**：Lite Wearable 官方错误码 34 规定单个 js 页面不得超过 48KB；v1.0.6（98,837 B）/v1.0.7/v1.0.8（112,081 B）单页超限导致安装 BC 转换失败。华为文档提到 API 23 起**预览器**取消 48KB 限制，但手表安装链在 v1.0.9 拆分后才实测成功，因此 v1.1.0 继续保持 8 页拆分与 `<48KB` 校验（不做单页合并实验）。`tools/build.ps1` 校验原始 HAP 8/8 页 JS `<48KB` 且同名 `.bc` 存在，`tools/verify-build.ps1` 强制 `<48KB`。新增功能必须严格控制各页 JS 体积。打包时 `pack-app.ps1` 按 v1.0.5 惯例移除 `.bc`。
+4. **单页 JS < 48KB（v1.0.9 安装“转换BC文件失败”的根因，v1.0.10+ 保持）**：Lite Wearable 官方错误码 34 规定单个 js 页面不得超过 48KB；v1.0.6（98,837 B）/v1.0.7/v1.0.8（112,081 B）单页超限导致安装 BC 转换失败。华为文档提到 API 23 起**预览器**取消 48KB 限制，但手表安装链在 v1.0.9 拆分后才实测成功，因此 v1.1.1 继续保持 8 页拆分与 `<48KB` 校验（不做单页合并实验）。`tools/build.ps1` 校验原始 HAP 8/8 页 JS `<48KB` 且同名 `.bc` 存在，`tools/verify-build.ps1` 强制 `<48KB`。新增功能必须严格控制各页 JS 体积（v1.1.1 最大 47,042 B，余量很小）。打包时 `pack-app.ps1` 按 v1.0.5 惯例移除 `.bc`。
 5. **静态多页架构（8 页）**：FIT 与 ROUND 各 4 页，共 8 页（`index/detail/add/settings` 与 `index_r/detail_r/add_r/settings_r`），全部列入 `entry/src/main/config.json` 的 `module.js.pages`。启动入口 `pages/index/index`；检测圆屏后 `common/nav.js` 用 `router.replace` 进入 `pages/index_r/index_r`；`index_r.js` 不得再带重定向分支（会自重定向/OOM）。**详细看图模式已于 v1.0.10 删除**，不要恢复 `pages/fullchart*`、`Nav.FULL`、`onOpenFullChart` 或图表点击跳转。
 6. **跨页状态交接（v1.0.10 修复“点任意股票都进 NVDA”的关键）**：
    - FIT 5 Pro 的 `@system.router` 只有 `replace/replaceUrl`，**没有 `getParams`**；不要用 router 传参。
    - 多页各自独立运行，`globalThis.__wsState` 不保证跨页共享。`Session` 只适合同一页面运行时内（例如详情页内切周期/页）。
-   - 首页 `onOpen(index)` 必须先用 `Store.saveActiveSymbol(symbol, done)` 把点击标的写入 `@system.storage` 的 `ws_active_symbol`（`index`/`index_r` 都要 `import Store`，缺少 import 时 `try/catch` 会静默吞错），完成后再 `Nav.go(Nav.DETAIL)`，带防重与 200ms 超时兜底。
-   - 详情页 `onInit` 在已有 `_state.detail.symbol` 时沿用；否则 `Store.loadActiveSymbol` 读取交接值，仍读不到才回退 `symbols[0]`；页面用 `_layoutReady && _symbolReady` 门控，`ready=true` 后再挂载舞台，避免首帧误显示 NVDA。
+   - 首页 `onOpen(index)` 必须先用 `Store.saveActiveSymbol(symbol, done)` 把点击标的写入 `@system.storage` 的 `ws_active_symbol`（`index`/`index_r` 都要 `import Store`，缺少 import 时 `try/catch` 会静默吞错），v1.1.1 起同时用 `Store.saveActiveQuote(quote)` 把轻量报价写入 `ws_active_quote`（<128 字节），完成后再 `Nav.go(Nav.DETAIL)`，带防重与 200ms 超时兜底。
+   - 详情页 `onInit` 在已有 `_state.detail.symbol` 时沿用；否则 `Store.loadActiveSymbol(function(symbol, rawQuote){...})` 读取交接值，并用 `Quote.unpackBrief(rawQuote, symbol)` 校验标的后恢复缓存报价；仍读不到才回退 `symbols[0]`；页面用 `_layoutReady && _symbolReady` 门控，`ready=true` 后再挂载舞台，避免首帧误显示 NVDA。
    - smoke 有独立运行时的端到端回归：首页 `onOpen(1)` 写入 `ws_active_symbol=AAPL`，随后 `Session._reset()` 模拟新页面运行时，detail/detail_r 必须分别绑定对应标的。
 7. **控件文字居中（v1.0.10 起，v1.1.0 全量覆盖）**：
    - 所有带文字的可点击控件必须为 `<stack class="...-button"><text class="...-text">...</text></stack>` + 绝对定位文字；禁止用 `div`/flex/整高 `line-height` 居中（真机会偏上/偏左）。公式 `top = (容器高 − 行高) / 2`，文字 `left:0; width:容器宽; text-align:center`。
@@ -51,9 +51,10 @@
 - `entry/src/main/js/MainAbility/pages/{index_r,detail_r,add_r,settings_r}`：GT 466×466 静态页。
 - `common/`：`layout.js`（形态判定与绘图数值）、`nav.js`（Fit/Round 路由映射，无 FULL）、`session.js`（同运行时状态）、`market.js`（`fetchKline/fetchMinute/currentQuote`）、`quote.js`、`kline.js`、`catalog.js`、`format.js`、`net.js`、`store.js`（含 `saveActiveSymbol/loadActiveSymbol`）、`screen.js`、`crown.js`、`gesture.js`。
 - `common/layout.js` 数值：FIT `{round:false,shape:'rect',w:408,h:480,chartW:352,chartH:88,chartBoxH:106}`；ROUND `{round:true,shape:'circle',w:466,h:466,chartW:320,chartH:84,chartBoxH:102}`（已无 `fullW/fullH`）。
-- `entry/src/main/config.json`：version 1.1.0 / 1100；pages 共 8 页；distroFilter `screenShape:["rect","circle"]`、`screenWindow:["408*480","466*466"]`。
-- 设置页：配色卡 `.scheme-red/.scheme-green`（FIT y100/190，ROUND y104/180）、`.keep-row`、`.version-line`（`轻鸿股票 v1.1.0 (1100)`）、`.author-line`（`作者：豚鼠`）、`.decl-1/.decl-2/.decl-3` 三行声明。
-- 行情与 K 线：`qt.gtimg.cn` 批量报价；`web.ifzq.gtimg.cn` `usMinute/hkMinute/minute` 分时；`fqkline/hkfqkline` 前复权 K 线（日/月 60 根，年由 240 根月K聚合）；A 股成交量手×100、成交额万元×1e4、市值亿元×1e8；目录 274 条（US 140 / HK 60 / CN 74）。
+- `entry/src/main/config.json`：version 1.1.1 / 1101；apiVersion compatible=40000010 / target=60100023；pages 共 8 页；distroFilter `screenShape:["rect","circle"]`、`screenWindow:["408*480","466*466"]`。
+- 设置页：配色卡 `.scheme-red/.scheme-green`（FIT y100/190，ROUND y104/180）、`.keep-row`、`.version-line`（`轻鸿股票 v1.1.1 (1101)`）、`.author-line`（`作者：豚鼠`）、`.decl-1/.decl-2/.decl-3` 三行声明。
+- 行情与 K 线：`qt.gtimg.cn` 批量报价；`web.ifzq.gtimg.cn` `usMinute/hkMinute/minute` 分时；`fqkline/hkfqkline` 前复权 K 线（日/月 30 根，年由 132 根月K聚合展示最近 10 年）；A 股成交量手×100、成交额万元×1e4、市值亿元×1e8；目录 274 条（US 140 / HK 60 / CN 74）。
+- 低 fetch 性能（v1.1.1）：`net.js` 慢网 `SLOW_MS=4000` + `autoBlocked(baseMs)`；手动刷新/进入详情/切换周期强制请求；`market.js` 超时分时/日K/月K 20000ms、年K 25000ms，缓存带 `at`；详情周期缓存 日K/分时 8000ms、月K/年K 300000ms；`@system.storage` 单值必须 <128 字节（`Store.saveActiveQuote` 内含长度保护）。
 
 ## 模拟器验证方法（无头 CLI）
 
@@ -66,20 +67,20 @@
 - 状态注入：`%TEMP%\ws109-state.js` 生成 `%TEMP%\ws109-inject\{home_live,home_clean,detail_day,detail_minute,detail_month,detail_year,detail_p2,detail_p3,add,settings}.js`；v1.0.10 夹具 `%TEMP%\ws110-home.js`（状态行 `19:19:07 已更新`）、`%TEMP%\ws110-aapl-p3.js`；v1.1.0 空状态夹具 `%TEMP%\ws110-home-empty.js`（symbols=[]、loaded=true，用于截取首页空状态“添加股票”按钮）。
 - 独立无头模拟器不驱动定时器/网络；日志关注无 `Eval JS file failed` / `JS TypeError` / `JS HEAP OOM` / `Nothing to render`。注意：详情日K/首页 loaded:true 在 WS 断开后可能打印 teardown 期 `TypeError: Expected a function`，发生在截图完成之后；交付截图优先用无 teardown 报错的夹具（如 `detail_month`、`detail_p3`）。FIT 抓帧注意 `-Shape rect -W 408 -H 480`。
 
-## 当前状态（1.1.0）
+## 当前状态（1.1.1）
 
 | 项 | 状态 |
 |---|---|
-| 源码 / UI / 功能 | 1.1.0 完成：全量控件文字居中修复（首页空状态“添加股票”、添加页“搜索”、设置页“开/关”、圆屏结果行）；沿用 8 页静态架构、无详细看图、跨页 `ws_active_symbol` 交接 |
-| `node tools\smoke.js` | **286 passed, 0 failed**（新增 8 项全控件居中静态回归） |
-| 完整构建 + 原始 HAP 校验 + verify | 通过；8/8 页 JS < 48KB（最大 45,999 B）且 8/8 页 `.bc` 转换成功；BIN-only HAP 22 条目 / 0 PNG / 0 `.bc`；Lite 兼容性扫描通过 |
-| 最终产物 | HAP 115,750 B SHA256 `334FE7D747E5330C85CC755515E56F440A722AD990A80D218E6D396CA81E1287`；APP 107,214 B SHA256 `82DFDB98B527B7579DD71042B6641F8569CB33B5DA13881185582495E5EC77A5` |
-| 模拟器验收（-hs 524288，最终 HAP） | FIT 408×480：空状态首页（添加股票中心 0px 偏差）、正常首页、添加页（搜索中心 0px 偏差）、设置页（开/关 + v1.1.0 (1100)）、详情第 3 页、日K、AAPL 第 3 页；GT 466×466：空状态首页、正常首页、添加页、设置页、详情第 3 页、日K；全部 errlines=0 |
-| 真机 | 1.0.9 可安装运行；1.0.10 待验；1.1.0 待用户自行签名安装验收（重点：空状态“添加股票”、搜索“搜索”、设置页“开/关”在真机胶囊内居中；点击各股票进入对应详情） |
+| 源码 / UI / 功能 | 1.1.1 完成：API 10 基线（compatible 40000010 / target 60100023 / minPlatformVersion=10）+ 低 fetch 性能优化（慢网节流、轻量报价交接、周期缓存、K线载荷减半、超时放宽）；8 页静态架构、无详细看图 |
+| `node tools\smoke.js` | **300 passed, 0 failed**（新增 API 10 配置、brief 报价、Net 慢网、Market 超时/条数、详情缓存、版本等 14 项） |
+| 完整构建 + 原始 HAP 校验 + verify | 通过；8/8 页 JS < 48KB（最大 47,042 B）且 8/8 页 `.bc` 转换成功；BIN-only HAP 22 条目 / 0 PNG / 0 `.bc`；Lite 兼容性扫描通过；verify-build 校验 API/版本/distroFilter 通过 |
+| 最终产物 | HAP 118,695 B SHA256 `31434FCE3E9A5E6EE93ECA07FA56632359BD596AF250942B2A6265A53E71FDF1`；APP 108,263 B SHA256 `163DEB025645509AB38543981E71047B4C737F9684FEE8ED5CC9E5444AA742BE` |
+| 模拟器验收（-hs 524288，最终 HAP） | FIT 408×480：首页、首页空状态、日K、分时、月K、年K、详情第 3 页、设置页（v1.1.1 (1101)）、添加页；GT 466×466：首页、首页空状态、日K、详情第 3 页、设置页、添加页；全部 errlines=0（15 张截图随交付归档）；详情抓帧以符合 v1.1.1 载荷上限且带当前 `at` 的缓存样本验证新鲜缓存路径 |
+| 真机 | v1.1.0 待验；v1.1.1 待用户自行签名安装验收（重点：API 10 真机安装运行、弱网节流与详情缓存报价首帧、K 线载荷与周期缓存） |
 
 ## 文档与交付
 
-- 工程文档：`README.md`、`使用说明.txt`、`docs/design-spec.md`（含 §15 v1.1.0）、`docs/v1.1.0.md`；`docs/v1.0.10.md`、`docs/v1.0.9.md` 保留为历史记录。
-- `docs/images/` 已更新为 v1.1.0 截图（新增 `home-empty.jpg`、`round-home-empty.jpg`、`round-add.jpg`，替换首页/添加/设置/详情等 13 张）。
-- 工作区交付：`C:\Users\Administrator\Documents\轻鸿蒙开发\交付-轻鸿股票-v1.1.0\`（`.app/.hap`、应用图标、FIT 与 GT466 抓帧、使用说明、design-spec、v1.1.0 说明、源码 ZIP）；桌面放 `轻鸿股票-v1.1.0-unsigned-final.app` / `.hap` 与 `应用图标.png`。
-- Git：本地 main 提交并打附注 tag `v1.1.0`；`.sign/` 不提交；推送 GitHub 视本机网络情况执行。
+- 工程文档：`README.md`、`使用说明.txt`、`docs/design-spec.md`（含 §16 v1.1.1）、`docs/v1.1.1.md`；`docs/v1.1.0.md`、`docs/v1.0.10.md`、`docs/v1.0.9.md` 保留为历史记录。
+- `docs/images/` 已更新为 v1.1.1 截图（首页/日K/分时/月K/年K/设置/添加/详情第3页/GT466 首页与日K等）。
+- 工作区交付：`C:\Users\Administrator\Documents\轻鸿蒙开发\交付-轻鸿股票-v1.1.1\`（`.app/.hap`、应用图标、FIT 与 GT466 抓帧、使用说明、design-spec、v1.1.1 说明、源码 ZIP）；桌面放 `轻鸿股票-v1.1.1-unsigned-final.app` / `.hap` 与 `应用图标.png`。
+- Git：本地 main 提交并打附注 tag `v1.1.1`；`.sign/` 不提交；推送 GitHub 视本机网络情况执行。

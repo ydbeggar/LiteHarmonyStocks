@@ -455,6 +455,79 @@ function sourceLine(quote) {
   return (quote.delayed ? '延迟行情 · ' : '腾讯行情 · ') + quoteTime(quote);
 }
 
+/* 轻量报价交接（<128 字节，适配 LiteWearable storage.set 单值上限）：
+   symbol|code|price|change|changePercent|previousClose|open|high|low|currency|time
+   首页点击标的时写入，详情页首帧先展示缓存报价，慢网下无需空等 K 线请求。 */
+function briefNumber(value) {
+  return finite(value) ? String(Math.round(value * 100) / 100) : '';
+}
+
+function briefNumberOrNaN(text) {
+  return text === '' || text === null || text === undefined ? NaN : Number(text);
+}
+
+function packBrief(quote) {
+  if (!quote || !quote.ok) {
+    return '';
+  }
+  return [
+    quote.symbol || '',
+    quote.code || quote.symbol || '',
+    briefNumber(quote.price),
+    briefNumber(quote.change),
+    briefNumber(quote.changePercent),
+    briefNumber(quote.previousClose),
+    briefNumber(quote.open),
+    briefNumber(quote.high),
+    briefNumber(quote.low),
+    quote.currency || '',
+    quote.time || ''
+  ].join('|');
+}
+
+function unpackBrief(text, symbol) {
+  if (typeof text !== 'string' || !text) {
+    return null;
+  }
+  var parts = text.split('|');
+  if (parts.length < 11) {
+    return null;
+  }
+  var norm = normalizeSymbol(symbol || parts[0]);
+  if (normalizeSymbol(parts[0]) !== norm) {
+    return null;
+  }
+  var price = briefNumberOrNaN(parts[2]);
+  if (!(price > 0)) {
+    return null;
+  }
+  return {
+    ok: true,
+    cached: true,
+    symbol: norm,
+    market: marketOf(norm),
+    code: parts[1] || norm,
+    name: norm,
+    company: norm,
+    price: price,
+    previousClose: briefNumberOrNaN(parts[5]),
+    open: briefNumberOrNaN(parts[6]),
+    time: parts[10] || '',
+    change: briefNumberOrNaN(parts[3]),
+    changePercent: briefNumberOrNaN(parts[4]),
+    high: briefNumberOrNaN(parts[7]),
+    low: briefNumberOrNaN(parts[8]),
+    currency: parts[9] || 'USD',
+    volume: NaN,
+    amount: NaN,
+    pe: NaN,
+    marketCap: NaN,
+    yearHigh: NaN,
+    yearLow: NaN,
+    delayed: false
+  };
+}
+
 export default {
   normalizeSymbol: normalizeSymbol,
   normalizeSymbols: normalizeSymbols,
@@ -473,5 +546,7 @@ export default {
   amount: amount,
   marketCap: marketCap,
   quoteTime: quoteTime,
-  sourceLine: sourceLine
+  sourceLine: sourceLine,
+  packBrief: packBrief,
+  unpackBrief: unpackBrief
 };

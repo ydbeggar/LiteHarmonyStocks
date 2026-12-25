@@ -1,25 +1,30 @@
 /**
- * 详情页与详细看图页共用的行情请求：分时 / K 线（含美股 .OQ→.N 回退）。
- * 成功后把报价与 K 线/分时写入会话缓存，失败返回 null 由页面保留旧数据并提示。
+ * 详情页行情请求：分时 / K 线（含美股 .OQ→.N 回退）。
+ * 成功后把报价与 K 线/分时（带本地时间戳）写入会话缓存，失败返回 null 由页面保留旧数据并提示。
+ * 极低 fetch 性能设备：分时/日K/月K 超时放宽到 20 秒，年K 25 秒；K 线载荷已减半。
  */
 import Net from './net.js';
 import Quote from './quote.js';
 import Kline from './kline.js';
 import Session from './session.js';
 
+function nowMs() {
+  return new Date().getTime();
+}
+
 function fetchKline(symbol, period, allowAlt, cb) {
   var st = Session.get();
   var quote = Session.currentQuote(symbol);
   var quoteCode = quote && quote.ok ? quote.code : '';
   var spec = Kline.request(symbol, period, quoteCode);
-  var timeout = (period === 'month' || period === 'year') ? 25000 : 15000;
+  var timeout = (period === 'year') ? 25000 : 20000;
 
   function finish(result) {
     if (result && result.quote && result.quote.ok) {
       Session.rememberQuote(symbol, result.quote);
     }
     if (result && result.bars && result.bars.length && st.detail.symbol === symbol) {
-      st.detail.klines[period] = { bars: result.bars };
+      st.detail.klines[period] = { bars: result.bars, at: nowMs() };
     }
     if (typeof cb === 'function') {
       cb(result);
@@ -65,7 +70,7 @@ function fetchMinute(symbol, cb) {
       }
       Session.rememberQuote(symbol, info.quote);
       if (st.detail.symbol === symbol) {
-        st.detail.chart = { data: Quote.makeChart(info.prices, 32).data };
+        st.detail.chart = { data: Quote.makeChart(info.prices, 32).data, at: nowMs() };
       }
       if (typeof cb === 'function') {
         cb(info);
@@ -76,7 +81,7 @@ function fetchMinute(symbol, cb) {
         cb(null);
       }
     }
-  }, 15000);
+  }, 20000);
 }
 
 export default {

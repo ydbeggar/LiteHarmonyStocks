@@ -1,6 +1,6 @@
-# 设计规格：轻鸿股票 1.1.0
+# 设计规格：轻鸿股票 1.1.1
 
-> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466）。仅深色；1.0.6 起支持圆屏适配，1.0.7 起周期胶囊文字精确居中，1.0.9 拆分为 FIT / ROUND 两套静态多页并仅保留 408×480 与 466×466；**1.0.10 修复状态胶囊与取消订阅文字居中、彻底删除详细看图模式、修复点击任意股票进入 NVDA 详情；1.1.0 全量修复控件文字居中（首页空状态“添加股票”、添加页“搜索”、设置页“开/关”、圆屏结果行）**。旧 §4 中以 1.0.5 为准的部分与 §8–§15 更新章节共同构成历史与现行规格，现行规格以 §15 为准（§11 中详细看图模式已删除，§13 中 10 页结构现为 8 页）。
+> Apple watchOS 风格 × HUAWEI WATCH FIT 5 Pro（408×480 方屏）+ HUAWEI WATCH GT 系列圆屏（466×466）。仅深色；1.0.6 起支持圆屏适配，1.0.7 起周期胶囊文字精确居中，1.0.9 拆分为 FIT / ROUND 两套静态多页并仅保留 408×480 与 466×466；**1.0.10 修复状态胶囊与取消订阅文字居中、彻底删除详细看图模式、修复点击任意股票进入 NVDA 详情；1.1.0 全量修复控件文字居中（首页空状态“添加股票”、添加页“搜索”、设置页“开/关”、圆屏结果行）；1.1.1 将最低兼容基线降到 API 10 并针对极低 fetch 性能设备优化请求链路**。旧 §4 中以 1.0.5 为准的部分与 §8–§16 更新章节共同构成历史与现行规格，现行规格以 §16 为准（§11 中详细看图模式已删除，§13 中 10 页结构现为 8 页）。
 
 ## 1. 设计概览
 
@@ -13,7 +13,7 @@
 | 强调色 | Blue `#0091FF`：选中、已订阅、主强调 |
 | 数据色 | Red `#FF4245` / Green `#30D158`，由用户选择映射 |
 | 字体 | 全部 `SourceHanSansSC-Regular`，单字重，不使用自定义字体 |
-| 最低平台 | HarmonyOS 6.1.0 / API 23；仅 `liteWearable`、`rect`、`408*480` |
+| 最低平台 | HarmonyOS 4.0.0（API 10）兼容 / 目标 API 23（6.1.0）；仅 `liteWearable`、`rect`/`circle`、`408*480`/`466*466` |
 | 性能预算 | 列表请求一次批量返回；折线抽稀至 32 点；单次请求超时 12 秒；最多 6 只自选股 |
 
 ## 2. 能力裁剪
@@ -497,4 +497,29 @@
 - 构建：8/8 页 JS < 48KB（最大 45,999 B）、8/8 页 `.bc` 转换成功；最终 BIN-only HAP 22 条目 / 0 PNG / 0 `.bc`。
 - 产物：HAP 115,750 B SHA256 `334FE7D747E5330C85CC755515E56F440A722AD990A80D218E6D396CA81E1287`；APP 107,214 B SHA256 `82DFDB98B527B7579DD71042B6641F8569CB33B5DA13881185582495E5EC77A5`。
 - 详细记录见 `docs/v1.1.0.md`。
+
+## 16. v1.1.1 变更（API 10 基线 + 低 fetch 性能优化）
+
+### 16.1 版本与 API 配置
+
+- `build-profile.json5` / `build-profile.example.json5`：`compatibleSdkVersion: "4.0.0(10)"`，`targetSdkVersion: "6.1.0(23)"`。
+- `entry/src/main/config.json`：`version = 1.1.1 / 1101`，`apiVersion.compatible = 40000010`，`target = 60100023`。
+- 最终 HAP：`manifest.json.minPlatformVersion = 10`、`versionCode = 1101`、`versionName = 1.1.1`；`distroFilter` 保持 `rect,circle` 与 `408*480,466*466`。
+- 仅适配 408×480（FIT 方屏）与 466×466（GT 圆屏），界面几何与 v1.1.0 完全一致（静态 CSS 不变）。
+
+### 16.2 低 fetch 性能优化
+
+- **慢网检测与自动轮询节流**（`common/net.js`）：耗时 ≥4000ms 进入慢网模式；自动轮询调用 `autoBlocked(15000)` 在距上次完成不足 15 秒时跳过；手动刷新、进入详情、切换/重按周期强制请求。
+- **轻量报价交接**（`common/quote.js`、`common/store.js`）：`packBrief/unpackBrief` 11 段 ASCII，含 symbol 校验，严格 <128 字节（Lite storage 单值上限）；首页点击写入 `ws_active_quote`，详情页首帧先展示缓存报价；失败提示“连接失败 · 保留缓存报价”。
+- **详情周期缓存**（`detail/detail_r`、`common/market.js`）：`klines[period].at` / `chart.at` 时间戳；日K/分时 8 秒、月K/年K 5 分钟；新鲜缓存直接复用（来源行“已显示缓存”）；过期先显示旧图并后台更新；月K/年K 不自动轮询。
+- **K 线载荷减半**（`common/kline.js`）：日K/月K 请求 30 根（展示 24 根）；年K 请求 132 根月K（聚合 10 年）；删除详细看图残留死代码。
+- **超时放宽**（`common/market.js`）：分时/日K/月K 20000ms，年K 25000ms；保留美股 `.OQ→.N` 回退与失败保留旧数据。
+
+### 16.3 验收
+
+- smoke **300 passed, 0 failed**（新增 API 10 配置、brief 报价长度/往返/错配拒绝、Net 慢网状态与节流、Market 超时与条数、详情缓存复用/过期强制刷新、v1.1.1 版本等 14 项）。
+- 构建：8/8 页 JS < 48KB（最大 47,042 B）、8/8 页 `.bc` 转换成功；BIN-only HAP 22 条目 / 0 PNG / 0 `.bc`；verify-build 校验 API/版本/distroFilter 通过。
+- 模拟器（-hs 524288，最终 HAP，errlines=0）：FIT 首页/日K/分时/月K/年K/详情第3页/设置页（v1.1.1 (1101)）/添加页；GT466 首页/日K/设置页/添加页。
+- 产物：HAP 118,695 B SHA256 `31434FCE3E9A5E6EE93ECA07FA56632359BD596AF250942B2A6265A53E71FDF1`；APP 108,263 B SHA256 `163DEB025645509AB38543981E71047B4C737F9684FEE8ED5CC9E5444AA742BE`。
+- 详细记录见 `docs/v1.1.1.md`。
 

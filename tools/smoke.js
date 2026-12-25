@@ -228,28 +228,37 @@ equal('HK minute point count', hkMinute.prices.length, 332);
 equal('HK minute last price', hkMinute.prices[hkMinute.prices.length - 1], 349.4);
 equal('HK minute quote currency', hkMinute.quote.currency, 'HKD');
 
-// ---- K 线：日K / 月K / 年K（真实腾讯 fqkline 样本） ----
+// ---- K 线：日K / 月K / 年K（真实腾讯 fqkline 样本；v1.1.1 低 fetch 载荷减半：30/30/132 根） ----
 equal('Kline CN day URL', Kline.request('600519', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,day,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,day,,,30,qfq');
 equal('Kline CN month URL', Kline.request('600519', 'month').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,month,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,month,,,30,qfq');
 equal('Kline HK day URL', Kline.request('700', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,day,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,day,,,30,qfq');
 equal('Kline HK month URL', Kline.request('HK00700', 'month').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,month,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=hk00700,month,,,30,qfq');
 equal('Kline US day URL uses quote exchange suffix', Kline.request('NVDA', 'day', 'NVDA.OQ').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq');
 equal('Kline US month URL uses quote exchange suffix', Kline.request('NVDA', 'month', 'NVDA.OQ').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,60,qfq');
-equal('Kline US year requests 240 monthly bars', Kline.request('NVDA', 'year', 'NVDA.OQ').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,240,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,30,qfq');
+equal('Kline US year requests 132 monthly bars', Kline.request('NVDA', 'year', 'NVDA.OQ').url,
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,month,,,132,qfq');
 equal('Kline US fallback suffix when quote code missing', Kline.request('NVDA', 'day').url,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq');
 equal('Kline US alternate NYSE URL prepared', Kline.request('BABA', 'day').altUrl,
-  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usBABA.N,day,,,60,qfq');
+  'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usBABA.N,day,,,30,qfq');
 equal('Kline year period metadata', Kline.request('600519', 'year').period, 'year');
 equal('Kline year request period is month', Kline.request('600519', 'year').requestPeriod, 'month');
 test('Kline explicit US exchange code leaves no alt URL', Kline.request('BABA', 'day', 'BABA.N').altUrl === '');
+equal('Kline low-fetch request counts day/month/year',
+  [Kline.periodSpec('day').count, Kline.periodSpec('month').count, Kline.periodSpec('year').count].join(','),
+  '30,30,132');
+equal('Kline display caps day/month/year',
+  [Kline.periodSpec('day').maxBars, Kline.periodSpec('month').maxBars, Kline.periodSpec('year').maxBars].join(','),
+  '24,24,10');
+test('Kline detailed-chart dead code removed',
+  Kline.zoomLevels === undefined && Kline.defaultZoomIndex === undefined && Kline.windowBars === undefined &&
+  Kline.axisPrice === undefined && Kline.volumeShort === undefined);
 
 const cnKDayText = fs.readFileSync(path.join(FIXTURES, '_sh600519_tencent_fqkline_day.json'), 'utf8');
 const cnKDay = Kline.parse(cnKDayText, '600519', 'day');
@@ -515,15 +524,20 @@ function runV109NetworkAndStaticTests() {
     config.module.js[0].pages.every(function (p) { return p.indexOf('fullchart') < 0; }) &&
     !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart')) &&
     !fs.existsSync(path.join(ROOT, 'entry/src/main/js/MainAbility/pages/fullchart_r')));
-  equal('upgrade version code', config.app.version.code, 1100);
-  equal('upgrade version name', config.app.version.name, '1.1.0');
+  equal('upgrade version code', config.app.version.code, 1101);
+  equal('upgrade version name', config.app.version.name, '1.1.1');
+  equal('API compatible baseline lowered to API 10', config.app.apiVersion.compatible, 40000010);
+  equal('API target remains API 23', config.app.apiVersion.target, 60100023);
+  const buildProfile = fs.readFileSync(path.join(ROOT, 'build-profile.example.json5'), 'utf8');
+  test('build-profile example sets compatibleSdkVersion 4.0.0(10)',
+    buildProfile.indexOf('"compatibleSdkVersion": "4.0.0(10)"') >= 0 && buildProfile.indexOf('"targetSdkVersion": "6.1.0(23)"') >= 0);
   equal('distroFilter supports rect and circle only', config.module.distroFilter.screenShape.value.join(','), 'rect,circle');
   equal('distroFilter targets 408x480 and 466x466 only', config.module.distroFilter.screenWindow.value.join(','),
     '408*480,466*466');
   const app = fs.readFileSync(path.join(ROOT, 'AppScope/app.json5'), 'utf8');
   test('bundle name consistent', app.indexOf('com.liteharmony.stocks') >= 0 && config.app.bundleName === 'com.liteharmony.stocks');
   test('vendor renamed to liteharmony', app.indexOf('"vendor": "liteharmony"') >= 0 && config.app.vendor === 'liteharmony');
-  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1100') >= 0 && app.indexOf('"versionName": "1.1.0"') >= 0);
+  test('AppScope version upgraded consistently', app.indexOf('"versionCode": 1101') >= 0 && app.indexOf('"versionName": "1.1.1"') >= 0);
   const appStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'AppScope/res/element/string.json'), 'utf8'));
   const entryStrings = JSON.parse(fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8'));
   test('launcher label renamed to 轻鸿股票', appStrings.string.some(function (e) { return e.name === 'app_name' && e.value === '轻鸿股票'; }) &&
@@ -683,24 +697,126 @@ function runV109NetworkAndStaticTests() {
     fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('Store.loadActiveSymbol') >= 0 &&
     fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('that.bindSymbol(next)') >= 0 &&
     fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('getParams') < 0);
-  equal('day/month zoom levels capped for 512KB Lite heap',
-    Kline.zoomLevels('day').join(',') + '|' + Kline.zoomLevels('month').join(','), '6,10,16,20|6,10,16,20');
-  equal('year zoom levels capped at 10', Kline.zoomLevels('year').join(','), '4,6,8,10');
-  equal('default day zoom picks 16 bars for 40-bar data', Kline.defaultZoomIndex('day', 40), 2);
-  equal('default year zoom shows all 5 years', Kline.defaultZoomIndex('year', 5), 1);
-  const s109WinEnd = Kline.windowBars(nvdaKDay.bars, 16, 0);
-  test('windowBars takes latest bars by default',
-    s109WinEnd.total === 40 && s109WinEnd.visible === 16 && s109WinEnd.start === 24 && s109WinEnd.end === 40 &&
-    s109WinEnd.offset === 0 && s109WinEnd.bars[0].date === nvdaKDay.bars[24].date);
-  const s109WinPan = Kline.windowBars(nvdaKDay.bars, 16, 8);
-  test('windowBars pans older by offset', s109WinPan.start === 16 && s109WinPan.end === 32 && s109WinPan.offset === 8);
-  const s109WinClamp = Kline.windowBars(nvdaKDay.bars, 16, 999);
-  test('windowBars clamps offset at oldest start', s109WinClamp.start === 0 && s109WinClamp.end === 16 && s109WinClamp.offset === 24);
-  equal('axisPrice keeps 2 decimals below 1000', Kline.axisPrice(159.98), '159.98');
-  equal('axisPrice uses 1 decimal above 1000', Kline.axisPrice(1535.84), '1535.8');
-  equal('axisPrice abbreviates 10000+ as k', Kline.axisPrice(20000), '20.0k');
-  equal('volumeShort uses 亿 for large volumes', Kline.volumeShort(206977735), '2.07亿');
-  equal('volumeShort shows dash for missing volume', Kline.volumeShort(0), '—');
+  test('detail low-fetch cache helpers present on both shapes',
+    detailJs.indexOf('periodCacheFresh') >= 0 && detailJs.indexOf('hasPeriodCache') >= 0 &&
+    detailJs.indexOf('Net.autoBlocked(REFRESH_MS)') >= 0 && detailJs.indexOf('Quote.unpackBrief(cachedRaw, next)') >= 0 &&
+    detailJs.indexOf('进入详情属用户主动操作') >= 0 && detailJs.indexOf('this.refreshDetail(true);') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'detail_r/detail_r.js'), 'utf8').indexOf('periodCacheFresh') >= 0);
+
+  // ---- v1.1.1：API 10 基线 + 低 fetch 性能优化 ----
+  test('home auto refresh respects slow-network throttle but manual refresh forces',
+    indexJs.indexOf('refresh(force)') >= 0 && indexJs.indexOf('onRefresh() {\n    this.refresh(true);') >= 0 &&
+    indexJs.indexOf('Net.autoBlocked(REFRESH_MS)') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.js'), 'utf8').indexOf('refresh(force)') >= 0);
+  test('home hands off compact quote before navigation',
+    indexJs.indexOf('Store.saveActiveQuote(this._state.quotes[symbol])') >= 0 &&
+    fs.readFileSync(path.join(pagesRoot, 'index_r/index_r.js'), 'utf8').indexOf('Store.saveActiveQuote(this._state.quotes[symbol])') >= 0);
+
+  const briefSource = Quote.packBrief(quotes[0]);
+  test('brief quote fits LiteWearable storage 128-byte limit', briefSource.length > 0 && briefSource.length < 128);
+  const briefRound = Quote.unpackBrief(briefSource, 'NVDA');
+  test('brief quote round-trips symbol/price/change/time',
+    !!briefRound && briefRound.ok === true && briefRound.cached === true && briefRound.symbol === 'NVDA' &&
+    briefRound.price === quotes[0].price && briefRound.change === quotes[0].change &&
+    briefRound.changePercent === quotes[0].changePercent && briefRound.time === quotes[0].time);
+  test('brief quote rejects mismatched symbol handoff', Quote.unpackBrief(briefSource, 'AAPL') === null);
+  const briefMax = Quote.packBrief(cnQuote);
+  test('brief quote stays <128 bytes for CN/HK/US worst case', briefMax.length < 128 && Quote.packBrief(hkQuote).length < 128);
+  test('brief quote ignores non-ok quote', Quote.packBrief({ ok: false }) === '');
+
+  storageData.ws_active_quote = '';
+  Store.saveActiveSymbol('NVDA', function () {});
+  Store.saveActiveQuote(quotes[0], function () {});
+  test('store persists compact active quote under 128 bytes',
+    typeof storageData.ws_active_quote === 'string' && storageData.ws_active_quote.length > 0 && storageData.ws_active_quote.length < 128);
+  let activeSymbolBack = '';
+  let activeRawBack = '';
+  Store.loadActiveSymbol(function (symbol, raw) { activeSymbolBack = symbol; activeRawBack = raw; });
+  test('store loadActiveSymbol returns symbol and compact quote',
+    activeSymbolBack === 'NVDA' && activeRawBack === storageData.ws_active_quote);
+
+  // Net 慢网统计：耗时 >=4000ms 进入慢速模式，一个轮询周期内抑制自动刷新，快速响应自动恢复
+  const RealDate = global.Date;
+  let fakeNow = 1700000000000;
+  global.Date = function (value) {
+    if (arguments.length === 0) { return new RealDate(fakeNow); }
+    return new RealDate(value);
+  };
+  global.Date.now = RealDate.now;
+  global.Date.parse = RealDate.parse;
+  global.Date.UTC = RealDate.UTC;
+  global.Date.prototype = RealDate.prototype;
+  let netDone = 0;
+  fetchHandler = function (options) {
+    fakeNow += 5200;
+    options.success({ code: 200, data: 'slow-ok' });
+  };
+  Net.request('https://slow.example.test', { onSuccess: function () { netDone += 1; } });
+  test('slow fetch marks slow mode and records duration', netDone === 1 && Net.isSlow() === true && Net.lastDuration() === 5200);
+  test('slow mode blocks automatic poll inside refresh interval', Net.autoBlocked(15000) === true);
+  fakeNow += 16000;
+  test('slow mode releases automatic poll after refresh interval', Net.autoBlocked(15000) === false);
+  fetchHandler = function (options) {
+    fakeNow += 150;
+    options.success({ code: 200, data: 'fast-ok' });
+  };
+  Net.request('https://fast.example.test', { onSuccess: function () { netDone += 1; } });
+  test('fast fetch clears slow mode', netDone === 2 && Net.isSlow() === false && Net.autoBlocked(15000) === false);
+  global.Date = RealDate;
+
+  // Market 超时放宽 + 请求载荷减半（stub Net.request 捕获调用，不真正发网络）
+  const Market = common('market');
+  const realNetRequest = Net.request;
+  const capturedMarket = [];
+  Net.request = function (url, opts, timeoutMs) {
+    capturedMarket.push({ url: url, timeoutMs: timeoutMs });
+    return 1;
+  };
+  Session._reset();
+  Session.get().detail.symbol = 'NVDA';
+  Market.fetchKline('NVDA', 'day', true, function () {});
+  Market.fetchKline('NVDA', 'month', true, function () {});
+  Market.fetchKline('NVDA', 'year', true, function () {});
+  Market.fetchMinute('NVDA', function () {});
+  Net.request = realNetRequest;
+  test('market day/month K timeout raised to 20s and count cut to 30',
+    capturedMarket[0].timeoutMs === 20000 && capturedMarket[0].url.indexOf('day,,,30,qfq') >= 0 &&
+    capturedMarket[1].timeoutMs === 20000 && capturedMarket[1].url.indexOf('month,,,30,qfq') >= 0);
+  test('market year K timeout 25s with 132 monthly bars', capturedMarket[2].timeoutMs === 25000 &&
+    capturedMarket[2].url.indexOf('month,,,132,qfq') >= 0);
+  test('market minute fetch timeout raised to 20s', capturedMarket[3].timeoutMs === 20000);
+  Session._reset();
+
+  // 详情页周期缓存复用：新鲜缓存不发请求，过期缓存重新请求
+  Session._reset();
+  Layout._reset();
+  deviceHandler = function (options) {
+    options.success({ windowWidth: 408, windowHeight: 480, screenShape: 'rect', model: 'FIT 5 Pro', apiVersion: 23 });
+  };
+  storageData.ws_symbols = 'NVDA,AAPL,TSLA';
+  storageData.ws_active_symbol = 'AAPL';
+  storageData.ws_active_quote = briefSource.replace(/^NVDA\|/, 'AAPL|').replace('NVDA.OQ', 'AAPL.OQ');
+  const cachePage = instantiatePage('entry/src/main/js/MainAbility/pages/detail/detail.js');
+  cachePage.onInit();
+  cachePage._active = true;
+  const monthBars = cnKMonth.bars;
+  cachePage._state.detail.klines.month = { bars: monthBars, at: new Date().getTime() };
+  let cacheRequests = 0;
+  const realReq2 = Net.request;
+  Net.request = function (url, opts, timeoutMs) { cacheRequests += 1; return 1; };
+  cachePage.onPeriod('month');
+  test('fresh month cache reuses session data without new fetch',
+    cacheRequests === 0 && cachePage.period === 'month' && cachePage.sourceText === '已显示缓存' && cachePage.kCandles.length === 24);
+  cachePage._state.detail.klines.month = { bars: monthBars, at: new Date().getTime() - 400000 };
+  cachePage.onPeriod('month');
+  Net.request = realReq2;
+  test('stale month cache re-fetches on manual re-tap (force refresh)', cacheRequests === 1);
+  test('cached quote handoff restores price before K-line loads',
+    cachePage.priceText !== '—' && cachePage.symbol === 'AAPL');
+  Session._reset();
+  Layout._reset();
+  storageData.ws_active_symbol = '';
+  storageData.ws_active_quote = '';
 
   const addHml = fs.readFileSync(path.join(pagesRoot, 'add/add.hml'), 'utf8');
   const addJs = fs.readFileSync(path.join(pagesRoot, 'add/add.js'), 'utf8');
@@ -721,7 +837,7 @@ function runV109NetworkAndStaticTests() {
     settingsHml.indexOf('onKeep(true)') >= 0 && settingsHml.indexOf('onKeep(false)') >= 0 &&
     settingsHml.indexOf('{{versionText}}') >= 0 && settingsHml.indexOf('腾讯财经') >= 0 &&
     settingsHml.indexOf('数据可能有延迟') >= 0 && settingsHml.indexOf('不构成任何投资建议') >= 0);
-  test('settings page displays v1.1.0 version string', settingsJs.indexOf('轻鸿股票 v1.1.0 (1100)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
+  test('settings page displays v1.1.1 version string', settingsJs.indexOf('轻鸿股票 v1.1.1 (1101)') >= 0 && settingsJs.indexOf('腕上行情') < 0);
   test('settings CSS defines keep/version/declaration rows', settingsCss.indexOf('.keep-row') >= 0 &&
     settingsCss.indexOf('.version-line') >= 0 && settingsCss.indexOf('.decl-line') >= 0 && settingsCss.indexOf('.author-line') >= 0);
   test('settings cards and declarations carry static geometry classes',

@@ -5,6 +5,8 @@ var KEY_SYMBOLS = 'ws_symbols';
 var KEY_RED_UP = 'ws_red_up';
 var KEY_KEEP_ON = 'ws_keep_on';
 var KEY_ACTIVE_SYMBOL = 'ws_active_symbol';
+var KEY_ACTIVE_QUOTE = 'ws_active_quote';
+var MAX_LITE_VALUE_BYTES = 128;
 var DEFAULTS = ['NVDA', 'AAPL', 'TSLA'];
 // 个别运行环境（例如 DevEco 模拟器）的 storage.get 不回调 success/fail；
 // 超时后使用默认值，避免首屏一直停在空列表。真机本地读取通常只需几毫秒。
@@ -98,9 +100,28 @@ export default {
   saveActiveSymbol: function (symbol, done) {
     set(KEY_ACTIVE_SYMBOL, symbol || '', done);
   },
+  /** 交接首页已拿到的轻量报价（<128 字节），详情页首帧先显示价格再等网络更新。 */
+  saveActiveQuote: function (quote, done) {
+    var packed = '';
+    try {
+      packed = Quote.packBrief(quote);
+    } catch (err) {
+      packed = '';
+    }
+    if (!packed || packed.length >= MAX_LITE_VALUE_BYTES) {
+      if (done) {
+        done(false);
+      }
+      return;
+    }
+    set(KEY_ACTIVE_QUOTE, packed, done);
+  },
   loadActiveSymbol: function (done) {
     get(KEY_ACTIVE_SYMBOL, '', function (value) {
-      done(typeof value === 'string' ? value : '');
+      var symbol = typeof value === 'string' ? value : '';
+      get(KEY_ACTIVE_QUOTE, '', function (rawQuote) {
+        done(symbol, typeof rawQuote === 'string' ? rawQuote : '');
+      });
     });
   },
   defaults: function () {

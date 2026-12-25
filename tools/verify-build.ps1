@@ -1,11 +1,11 @@
 ﻿<#
 .SYNOPSIS
-  构建后检查 HAP：BIN-only、8 页 FIT/ROUND 双形态页面齐全、单页 JS 严格小于 48KB、Lite 兼容性。
+  构建后检查 HAP：BIN-only、8 页 FIT/ROUND 双形态页面齐全、单页 JS 严格小于 48KB、Lite 兼容性、API 10 基线与版本号。
 .DESCRIPTION
   由 tools/build.ps1 在 pack-app 之后调用；也可以手工：
     pwsh -File tools/verify-build.ps1
-  v1.2.0.r：默认目标 HAP 版本号从 entry/src/main/config.json 读取；
-  校验页面清单为方屏 10 页，并确认 pages/round 已不存在。
+  默认目标 HAP 版本号从 entry/src/main/config.json 读取；校验页面清单为 8 页
+  （FIT + GT466 各 4 页），并确认 API 兼容基线为 API 10、目标 API 23。
 #>
 [CmdletBinding()]
 param(
@@ -62,6 +62,44 @@ try {
   foreach ($r in $required) {
     if (-not $entries.ContainsKey($r)) {
       Write-Host "缺少页面或资源：$r" -ForegroundColor Red
+      $fail += 1
+    }
+  }
+
+  # API 基线与版本一致性（v1.1.1：最低兼容 API 10，目标 API 23）
+  $srcCfgPath = Join-Path $root "entry\src\main\config.json"
+  $srcCfg = Get-Content -Raw -Encoding UTF8 $srcCfgPath | ConvertFrom-Json
+  $wantCode = $srcCfg.app.version.code
+  $wantName = $srcCfg.app.version.name
+  $cfgEntry = $zip.GetEntry('config.json')
+  $manifestEntry = $zip.GetEntry('assets/js/MainAbility/manifest.json')
+  if ($null -eq $cfgEntry -or $null -eq $manifestEntry) {
+    Write-Host "缺少 config.json 或 assets/js/MainAbility/manifest.json" -ForegroundColor Red
+    $fail += 1
+  } else {
+    $cfgReader = New-Object System.IO.StreamReader($cfgEntry.Open())
+    try { $pkgCfg = $cfgReader.ReadToEnd() | ConvertFrom-Json } finally { $cfgReader.Dispose() }
+    $mReader = New-Object System.IO.StreamReader($manifestEntry.Open())
+    try { $manifest = $mReader.ReadToEnd() | ConvertFrom-Json } finally { $mReader.Dispose() }
+    $apiCompat = [long]$pkgCfg.app.apiVersion.compatible
+    $apiTarget = [long]$pkgCfg.app.apiVersion.target
+    Write-Host ("API 版本   : compatible={0} target={1} minPlatformVersion={2}" -f $apiCompat, $apiTarget, $manifest.minPlatformVersion)
+    if ($apiCompat -ne 40000010 -or $apiTarget -ne 60100023) {
+      Write-Host "API 基线不符合 v1.1.1 预期（compatible=40000010 / target=60100023）" -ForegroundColor Red
+      $fail += 1
+    }
+    if ([int]$manifest.minPlatformVersion -ne 10) {
+      Write-Host "manifest.minPlatformVersion 应为 10" -ForegroundColor Red
+      $fail += 1
+    }
+    if ([int]$manifest.versionCode -ne [int]$wantCode -or [string]$manifest.versionName -ne [string]$wantName -or
+        [int]$pkgCfg.app.version.code -ne [int]$wantCode -or [string]$pkgCfg.app.version.name -ne [string]$wantName) {
+      Write-Host "版本号与 entry/src/main/config.json 不一致：config=$($pkgCfg.app.version.name)($($pkgCfg.app.version.code)) manifest=$($manifest.versionName)($($manifest.versionCode))" -ForegroundColor Red
+      $fail += 1
+    }
+    if (($pkgCfg.module.distroFilter.screenShape.value -join ',') -ne 'rect,circle' -or
+        ($pkgCfg.module.distroFilter.screenWindow.value -join ',') -ne '408*480,466*466') {
+      Write-Host "distroFilter 应仅适配 408x480 与 466x466（rect/circle）" -ForegroundColor Red
       $fail += 1
     }
   }

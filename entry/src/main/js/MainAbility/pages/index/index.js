@@ -114,21 +114,24 @@ export default {
     this.showEmpty = output.length === 0;
   },
 
-  refresh() {
+  refresh(force) {
     if (!this._active || !this._state.loaded) {
       return;
     }
-    this.refreshHome();
+    this.refreshHome(force === true);
   },
 
   onRefresh() {
-    this.refresh();
+    this.refresh(true);
   },
 
-  refreshHome() {
+  refreshHome(force) {
     var that = this;
     var st = this._state;
     if (!st.symbols.length || Net.isBusy()) {
+      return;
+    }
+    if (force !== true && Net.autoBlocked(REFRESH_MS)) {
       return;
     }
     var requested = st.symbols.slice();
@@ -189,6 +192,7 @@ export default {
       Nav.go(Nav.DETAIL);
     }
     try {
+      Store.saveActiveQuote(this._state.quotes[symbol]);
       Store.saveActiveSymbol(symbol, go);
     } catch (err) {
       /* 保存失败仍继续跳转 */

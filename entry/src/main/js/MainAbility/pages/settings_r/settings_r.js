@@ -5,7 +5,7 @@ import Layout from '../../common/layout.js';
 import Gesture from '../../common/gesture.js';
 import Nav from '../../common/nav.js';
 
-var VERSION_TEXT = '轻鸿股票 v1.1.0 (1100)';
+var VERSION_TEXT = '轻鸿股票 v1.1.1 (1101)';
 var KEEP_ON_BG = '#0091FF';
 var KEEP_OFF_BG = '#1C1C1E';
 var KEEP_ON_FG = '#FFFFFF';

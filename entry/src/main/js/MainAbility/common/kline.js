@@ -6,8 +6,10 @@
  * - 港股：/appstock/app/hkfqkline/get?param=hk00700,day,,,30,qfq
  * - 美股：/appstock/app/fqkline/get?param=usNVDA.OQ,day,,,30,qfq
  *          （美股代码必须带交易所后缀，取自实时报价 fields[2]，如 NVDA.OQ / BABA.N）
- * - 年K：接口没有 year 周期，取 240 条月K后按自然年聚合（首开 / 最高 / 最低 / 末收 / 量合计）。
+ * - 年K：接口没有 year 周期，取 132 条月K后按自然年聚合（只保留最近 10 年）。
  *
+ * 紧凑图最多显示日/月 24 根、年 10 根；请求 30/132 条只为容忍停牌与过滤行，
+ * 比旧版 60/240 条减少约一半传输与解析耗时，适配 fetch 性能极低的设备。
  * 行格式统一为 [date, open, close, high, low, volume, ...]，已剔除前复权为负的历史行，
  * 避免老股票早年负价破坏坐标轴。纯 ES5、零正则字面量。
  */
@@ -48,106 +50,12 @@ function toNumber(value) {
 
 function periodSpec(period) {
   if (period === 'month') {
-    return { period: 'month', requestPeriod: 'month', count: 60, maxBars: 24 };
+    return { period: 'month', requestPeriod: 'month', count: 30, maxBars: 24 };
   }
   if (period === 'year') {
-    return { period: 'year', requestPeriod: 'month', count: 240, maxBars: 10 };
+    return { period: 'year', requestPeriod: 'month', count: 132, maxBars: 10 };
   }
-  return { period: 'day', requestPeriod: 'day', count: 60, maxBars: 24 };
-}
-
-/* 详细看图模式的缩放档位（显示根数）：日K/月K 6~20 根，年K 4~10 年。
-   上限受 Lite 512KB JS 堆约束：每根蜡烛需要影线+实体两个 DOM 节点，20 根为实测安全上限。 */
-function zoomLevels(period) {
-  if (period === 'year') {
-    return [4, 6, 8, 10];
-  }
-  return [6, 10, 16, 20];
-}
-
-/* 默认档位：日K/月K 目标 16 根，年K 目标 8 年。
-   数据不足目标时向上取能一次显示全部数据的档位；超过目标时取不超过目标的最大档。 */
-function defaultZoomIndex(period, total) {
-  var levels = zoomLevels(period);
-  var target = period === 'year' ? 8 : 16;
-  var count = typeof total === 'number' && isFinite(total) && total > 0 ? Math.floor(total) : 0;
-  if (count <= 0) {
-    return 0;
-  }
-  var best = 0;
-  if (count <= target) {
-    for (var j = 0; j < levels.length; j += 1) {
-      if (levels[j] >= count) {
-        return j;
-      }
-    }
-    return levels.length - 1;
-  }
-  for (var i = 0; i < levels.length; i += 1) {
-    if (levels[i] <= target) {
-      best = i;
-    }
-  }
-  return best;
-}
-
-/* 从 bars 中截取 [end-visible, end)，endOffset=右侧隐藏（更新的）根数 */
-function windowBars(bars, count, endOffset) {
-  var empty = { bars: [], total: 0, start: 0, end: 0, visible: 0, offset: 0 };
-  if (Object.prototype.toString.call(bars) !== '[object Array]' || bars.length === 0) {
-    return empty;
-  }
-  var total = bars.length;
-  var visible = typeof count === 'number' && isFinite(count) ? Math.floor(count) : total;
-  if (visible < 1) {
-    visible = 1;
-  }
-  if (visible > total) {
-    visible = total;
-  }
-  var maxOffset = total - visible;
-  var offset = typeof endOffset === 'number' && isFinite(endOffset) ? Math.floor(endOffset) : 0;
-  if (offset < 0) {
-    offset = 0;
-  }
-  if (offset > maxOffset) {
-    offset = maxOffset;
-  }
-  var end = total - offset;
-  var start = end - visible;
-  var rows = [];
-  for (var i = start; i < end; i += 1) {
-    rows.push(bars[i]);
-  }
-  return { bars: rows, total: total, start: start, end: end, visible: visible, offset: offset };
-}
-
-/* 轴标签价格：千元以上保留 1 位小数，压缩宽度；万元级缩写为 k */
-function axisPrice(value) {
-  if (!finite(value)) {
-    return '';
-  }
-  if (value >= 10000) {
-    return (value / 1000).toFixed(1) + 'k';
-  }
-  if (value >= 1000) {
-    return value.toFixed(1);
-  }
-  return value.toFixed(2);
-}
-
-/* 详细图信息行的简短成交量（不标单位，避免 A股手/美股股口径混淆） */
-function volumeShort(value) {
-  if (!finite(value) || value <= 0) {
-    return '—';
-  }
-  if (value >= 100000000) {
-    return (value / 100000000).toFixed(2) + '亿';
-  }
-  if (value >= 10000) {
-    return (value / 10000).toFixed(2) + '万';
-  }
-  return String(Math.round(value));
+  return { period: 'day', requestPeriod: 'day', count: 30, maxBars: 24 };
 }
 
 function hasExchange(raw) {
@@ -549,10 +457,5 @@ export default {
   parse: parse,
   buildCandles: buildCandles,
   dateLabel: dateLabel,
-  periodSpec: periodSpec,
-  zoomLevels: zoomLevels,
-  defaultZoomIndex: defaultZoomIndex,
-  windowBars: windowBars,
-  axisPrice: axisPrice,
-  volumeShort: volumeShort
+  periodSpec: periodSpec
 };
